@@ -411,16 +411,21 @@ export class Training {
     run.elapsed = elapsed(run);
     run.since = null;
     run.recorded = true;
-    const tally = this.records[run.item.id] ?? { attempts: 0, completed: 0, hints: 0, ms: 0 };
+    const id = run.item.id;
+    this.records = { ...this.host.get("training-progress", this.records) };
+    const previous = this.records[id];
+    const resultId = crypto.randomUUID();
+    run.resultUndo = { resultId, previous, previousBatch: this.batch[id] };
+    const tally = previous ? { ...previous } : { attempts: 0, completed: 0, hints: 0, ms: 0 };
     tally.first ??= ok && !run.errors;
     tally.attempts++;
     tally.wrong = !ok || run.errors > 0;
     tally.completed += Number(ok);
     tally.hints += run.hints;
     tally.ms += run.elapsed;
-    tally.last = { ok, hints: run.hints, ms: run.elapsed, moves: this.playerMoves(game), reason, at: Date.now() };
-    this.records[run.item.id] = tally;
-    this.batch[run.item.id] = { ...tally.last, first: ok && !run.errors, title: run.item.title, themes: run.item.themes };
+    tally.last = { resultId, ok, hints: run.hints, ms: run.elapsed, moves: this.playerMoves(game), reason, at: Date.now() };
+    this.records[id] = tally;
+    this.batch[id] = { ...tally.last, first: ok && !run.errors, title: run.item.title, themes: run.item.themes };
     const days = this.host.get("training-days", []);
     if (!days.includes(localDay())) this.host.put("training-days", [...days, localDay()].slice(-4000));
     this.host.put("training-progress", this.records);
@@ -469,11 +474,26 @@ export class Training {
 
   rewound(game) {
     this.invalidateHint();
-    this.current.feedback = "已悔棋，轮到你走。";
+    const run = this.current;
+    if (run.finished) {
+      const id = run.item.id;
+      const undo = run.resultUndo;
+      this.records = { ...this.host.get("training-progress", this.records) };
+      if (undo && this.records[id]?.last?.resultId === undo.resultId) {
+        if (undo.previous) this.records[id] = undo.previous;
+        else delete this.records[id];
+        this.host.put("training-progress", this.records);
+      }
+      if (undo?.previousBatch) this.batch[id] = undo.previousBatch;
+      else delete this.batch[id];
+      Object.assign(run, { finished: false, recorded: false, reason: null, success: null, resultUndo: null,
+        since: document.hidden ? null : Date.now() });
+    }
+    run.feedback = "已悔棋，轮到你走。";
     this.save(game);
   }
 
-  render(board, game, canUndo) {
+  render(board, game) {
     const run = this.current;
     if (!run) return;
     const { item } = run;
@@ -497,7 +517,6 @@ export class Training {
         text("p", item.explanation));
     }
     $("#drill-stop").hidden = run.finished;
-    $("#drill-undo").disabled = !canUndo;
     $("#drill-retry").hidden = !game.engineFailed || run.finished;
     $("#drill-prev").disabled = this.cursor === 0;
     $("#drill-next").disabled = !run.finished || this.cursor >= this.quantity - 1;

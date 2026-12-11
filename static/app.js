@@ -44,7 +44,8 @@ let watch = false;
 let session = 0;
 let socket = null;
 let reconnectTimer;
-let defenseTimer;
+let replyTimer;
+const replyDelay = 1500;
 let connected = false;
 let receivedAt = 0;
 let selected = null;
@@ -176,8 +177,7 @@ function navigate(next, { updateUrl = true } = {}) {
     next = "training";
   }
   stopShared();
-  clearTimeout(defenseTimer);
-  playingEngine.cancel();
+  cancelComputerReply();
   mode = next;
   localGame = archiveGame = null;
   resetView();
@@ -490,8 +490,7 @@ function renderRoom() {
   }
   if (role && ended) actions.push(button("rematch", "再战一局", { disabled: Boolean(game.proposal) }));
   if (isLocal) {
-    if (!ended) actions.push(button("local-undo", "悔棋", { disabled: !record.length }),
-      button("local-resign", "认输", { className: "danger" }));
+    if (!ended) actions.push(button("local-resign", "认输", { className: "danger" }));
     if (!ended && localGame.mode === "human") actions.push(button("local-draw", "和棋"), button("local-swap", "交换黑白"));
     if (!ended && localGame.engineFailed) actions.push(button("retry-engine", "重试电脑"));
     actions.push(button("local-restart", ended ? "再来一局" : "重开练习"));
@@ -563,7 +562,9 @@ function render() {
   visible($("#training"), mode === "training");
   visible($("#training-drill"), mode === "drill");
   visible($("#room"), Boolean(game) && mode !== "drill");
-  if (mode === "drill" && game) training.render(turnBoard, game, Boolean(undoCount(game)));
+  if (mode === "drill" && game) training.render(turnBoard, game);
+  visible($("#board-undo"), Boolean(localGame));
+  $("#board-undo").disabled = !undoCount(localGame);
   $(".layout").dataset.screen = mode;
   visible($("#resume-local"), Boolean(get("local")));
   visible($("#resume-online"), Boolean(get("lastRoom")));
@@ -640,6 +641,8 @@ function resumeLocal() {
 }
 
 function endLocal(result, reason) {
+  cancelComputerReply();
+  localGame.thinking = false;
   localGame.result = result;
   localGame.finished = Date.now();
   localGame.reason = reason;
@@ -680,33 +683,40 @@ function enginePosition(ply) {
   return game.fen + (ply ? " moves " + game.moves.slice(0, ply).join(" ") : "");
 }
 
+function cancelComputerReply() {
+  playingRun++;
+  clearTimeout(replyTimer);
+  playingEngine.cancel();
+}
+
 async function queueEngine() {
   const current = localGame;
-  if (!current || current.finished || current.thinking || !current.side || turnBoard.turn() === current.side) return;
+  if (!current?.side || current.finished || current.thinking) return;
+  const tactical = mode === "drill" && training.current.item.type === "mate";
+  if (turnBoard.turn() === current.side) {
+    if (!tactical && !playingEngine.ready) playingEngine.open().catch(() => {});
+    return;
+  }
+
   const run = ++playingRun;
+  const replyAt = performance.now() + replyDelay;
   current.thinking = true;
   current.engineFailed = false;
   render();
   try {
-    if (mode === "drill" && training.current.item.type === "mate") {
-      const move = training.defense(current);
-      if (!move) throw new Error("这道题缺少防守分支。");
-      defenseTimer = setTimeout(() => {
-        if (localGame !== current || run !== playingRun || current.finished) return;
-        current.thinking = false;
-        commitLocal(move);
-      }, animationDuration() + 65);
-      return;
-    }
-    const result = await playingEngine.search(turnBoard.fen(), {
+    const move = tactical ? training.defense(current) : (await playingEngine.search(turnBoard.fen(), {
       level: current.level, ms: [140, 270, 450, 950][[0, 6, 12, 20].indexOf(current.level)] ?? 420,
       position: enginePosition(record.length),
-    });
+    })).best;
     if (localGame !== current || run !== playingRun) return;
-    const move = result.best;
-    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) throw new Error("电脑没有返回可用着法。");
-    current.thinking = false;
-    commitLocal(move);
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) {
+      throw new Error(tactical ? "这道题缺少防守分支。" : "电脑没有返回可用着法。");
+    }
+    replyTimer = setTimeout(() => {
+      if (localGame !== current || run !== playingRun || current.finished) return;
+      current.thinking = false;
+      commitLocal(move);
+    }, Math.max(0, Math.ceil(replyAt - performance.now())));
   } catch (error) {
     if (localGame === current && run === playingRun && current.thinking) {
       current.thinking = false;
@@ -718,20 +728,21 @@ async function queueEngine() {
 }
 
 function undoCount(game) {
-  if (!game?.moves.length || game.finished) return 0;
+  if (!game?.moves.length || game.finished && !game.side) return 0;
   const count = game.side && record.at(-1)?.color !== game.side ? 2 : 1;
-  if (game.mode === "drill" && record.at(-count)?.color !== game.side) return 0;
-  return Math.min(count, game.moves.length);
+  return game.side && record.at(-count)?.color !== game.side ? 0 : count;
 }
 
 function undoLocal() {
   const game = localGame;
   const count = undoCount(game);
   if (!count) return;
+  const wasFinished = Boolean(game.finished);
+  cancelComputerReply();
   game.thinking = false;
-  playingRun++;
-  clearTimeout(defenseTimer);
-  playingEngine.cancel();
+  game.finished = null;
+  game.result = "*";
+  game.reason = null;
   game.moves.splice(-count, count);
   analysisRun += 1;
   analyzing = false;
@@ -746,6 +757,7 @@ function undoLocal() {
   if ($("#promotion").open) $("#promotion").close();
   updateBoard();
   if (mode === "drill") training.rewound(game);
+  else if (wasFinished) put("localHistory", get("localHistory", []).filter(item => item.id !== game.id));
   persistLocal();
   render();
   queueEngine();
@@ -1239,13 +1251,10 @@ $("#room").onclick = event => {
     persistLocal();
     render();
   }
-  else if (action === "local-undo") undoLocal();
   else if (action === "retry-engine") queueEngine();
   else if (action === "local-restart" && (localGame.finished || !record.length || confirm("重新开始这一局？"))) {
     newLocal(localGame.settings);
   } else if (action === "local-resign" && confirm("确定认输吗？")) {
-    localGame.thinking = false;
-    playingEngine.cancel();
     endLocal(resultFor(opponent(localGame.side || turnBoard.turn())), "认输");
   } else if (action === "local-draw" && confirm("以和棋结束本局？")) {
     endLocal("1/2-1/2", "协议和棋");
@@ -1376,9 +1385,6 @@ training = new Training({
   stopHint: () => { if (reviewEngine.request || reviewEngine.startup) reviewEngine.cancel(); },
   finish: (result, reason) => {
     if (!localGame || localGame.finished) return;
-    localGame.thinking = false;
-    playingEngine.cancel();
-    clearTimeout(defenseTimer);
     training.invalidateHint();
     endLocal(result, reason);
   },
@@ -1399,7 +1405,7 @@ training = new Training({
   },
 });
 $("#drill-retry").onclick = queueEngine;
-$("#drill-undo").onclick = undoLocal;
+$("#board-undo").onclick = undoLocal;
 $("#training-method").onchange = event => visible($("#training-limit-label"), event.target.value === "challenge");
 
 const params = new URLSearchParams(location.search);

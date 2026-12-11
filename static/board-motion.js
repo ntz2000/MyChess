@@ -1,6 +1,6 @@
-export const motionTimes = { off: 0, fast: 120, normal: 220, slow: 300 };
+export const motionTimes = { off: 0, fast: 160, normal: 285, slow: 380 };
 export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const easing = "cubic-bezier(.24,.42,.38,1)";
+const easing = "cubic-bezier(.36,.16,.31,1)";
 
 const settleEasing = "cubic-bezier(.21,.73,.31,1)";
 const transform = (x = 0, y = 0, scale = 1) => "translate3d(" + x + "px," + y + "px,0) scale(" + scale + ")";
@@ -47,6 +47,7 @@ export class BoardMotion {
   }
 
   finish() {
+    this.landing?.cancel();
     for (const animation of this.layer.getAnimations({ subtree: true })) animation.finish();
   }
 
@@ -84,7 +85,12 @@ export class BoardMotion {
     return node.animate(keyframes, { duration, easing, ...options });
   }
 
-  transition(move, backwards, duration, bounds, settling = false) {
+  transition(move, backwards, baseDuration, bounds, settling = false) {
+    const fromIndex = this.squares.indexOf(move.from);
+    const toIndex = this.squares.indexOf(move.to);
+    const distance = Math.hypot(fromIndex % 8 - toIndex % 8, Math.floor(fromIndex / 8) - Math.floor(toIndex / 8));
+    const duration = settling ? Math.min(baseDuration, 185) :
+      baseDuration ? Math.round(baseDuration + Math.min(baseDuration / 4, (distance - 1) * 21)) : 0;
     const capturedSquare = move.flags.includes("e") ? move.to[0] + move.from[1] : move.to;
     if (move.captured && !backwards) {
       const captured = this.nodes.get(capturedSquare);
@@ -92,7 +98,8 @@ export class BoardMotion {
       if (captured) {
         this.setPiece(captured, { color: move.color === "w" ? "b" : "w", type: move.captured }, 0);
         captured.classList.add("vanishing");
-        const fade = this.animate(captured, [{ opacity: 1 }, { opacity: 0 }], duration * .67, { fill: "forwards" });
+        const fade = this.animate(captured, [{ opacity: 1 }, { opacity: 0 }], duration * .37,
+          { delay: duration * .56, fill: "forwards" });
         if (fade) fade.onfinish = fade.oncancel = () => captured.remove();
         else captured.remove();
       }
@@ -114,8 +121,9 @@ export class BoardMotion {
         start.top + start.height / 2 - bounds.top - (Math.floor(index / 8) + .5) * height,
         start.width / width,
       );
-      const movement = this.animate(node, [{ transform: offset, zIndex: 3 }, { transform: transform(), zIndex: 3 }],
-        duration, settling ? { easing: settleEasing } : {});
+      const frames = [{ transform: offset, zIndex: 3 }, { transform: transform(), zIndex: 3 }];
+      if (settling) frames.splice(1, 0, { transform: transform(0, 0, .985), zIndex: 3, offset: .72 });
+      const movement = this.animate(node, frames, duration, settling ? { easing: settleEasing } : {});
       this.nodes.delete(from);
       this.nodes.set(to, node);
       this.setPiece(node, { color: move.color, type }, promotion && !backwards ? movement : null);
@@ -131,6 +139,18 @@ export class BoardMotion {
       this.nodes.set(capturedSquare, node);
       this.animate(node, [{ opacity: 0 }, { opacity: 1 }], duration);
     }
+    return duration;
+  }
+
+  markLanding(square, duration) {
+    this.landing?.cancel();
+    if (!duration) return;
+    const cell = this.board.children[this.squares.indexOf(square)];
+    this.landing = this.animate(cell, [
+      { boxShadow: "inset 0 0 0 2px rgb(87 103 40 / 0)" },
+      { boxShadow: "inset 0 0 0 2px rgb(87 103 40 / .75)", offset: .18 },
+      { boxShadow: "inset 0 0 0 2px rgb(87 103 40 / 0)" },
+    ], 210, { delay: duration * .82 });
   }
 
   draw(board, gameId, ply, record, duration) {
@@ -154,7 +174,8 @@ export class BoardMotion {
       if (undoTwo) {
         for (const undo of [...previous.moves].reverse()) this.transition(undo, true, duration, bounds);
       } else {
-        this.transition(move, backwards, snap ? Math.min(duration, 155) : duration, bounds, snap);
+        const travel = this.transition(move, backwards, duration, bounds, snap);
+        this.markLanding(backwards ? move.from : move.to, travel);
       }
     } else {
       this.cancelDrag(false);

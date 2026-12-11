@@ -239,3 +239,6 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .handicap-picks button[aria-pressed=true]{border-color:var(--accent);background:var(--field)}
 .handicap-picks button[aria-pressed=true] img{opacity:.45}
 #room-handicap{margin-top:5px;color:var(--good)}
+
+.board-undo{border:1px solid var(--border);color:var(--ink);min-height:31px;margin-block:3px}
+@media(max-width:420px){.board-view{gap:0}.board-view .text-button{padding-inline:5px}.board-undo{min-height:36px}}

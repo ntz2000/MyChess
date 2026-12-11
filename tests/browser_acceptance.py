@@ -76,19 +76,29 @@ def local(page, mode="human", fen=None, side="w"):
 
 
 def measure_move(page, start, target):
-    y = page.evaluate("""async ([start, target]) => {
+    samples, duration, retained = page.evaluate("""async ([start, target]) => {
       const node = document.querySelector('[data-piece-square=' + start + ']');
       const coordinate = () => node.getBoundingClientRect().top;
-      const before = coordinate();
+      const samples = [coordinate()];
       document.querySelector('[data-square=' + start + ']').click();
       document.querySelector('[data-square=' + target + ']').click();
-      await new Promise(done => setTimeout(done, 55));
-      const during = coordinate();
-      await new Promise(done => setTimeout(done, 305));
-      return [before, during, coordinate(), node === document.querySelector('[data-piece-square=' + target + ']')];
+      const movement = node.getAnimations()[0];
+      const duration = movement?.effect.getComputedTiming().duration ?? 0;
+      let sampledPhase = 0;
+      while (movement && movement.playState !== "finished") {
+        await new Promise(requestAnimationFrame);
+        const phase = Math.floor(movement.currentTime * 5 / duration);
+        if (phase > sampledPhase && phase < 5) {
+          samples.push(coordinate());
+          sampledPhase = phase;
+        }
+      }
+      samples.push(coordinate());
+      return [samples, duration, node === document.querySelector('[data-piece-square=' + target + ']')];
     }""", [start, target])
-    assert y[0] > y[1] > y[2] and y[3], y
-    print(f"Animation y coordinates: {y[:3]}; retained DOM node: {y[3]}")
+    between = [y for y in samples[1:-1] if samples[-1] < y < samples[0]]
+    assert 280 <= duration <= 370 and retained and len(set(between)) >= 4, (samples, duration, retained)
+    print(f"Animation {duration} ms, y samples {[round(y, 1) for y in samples]}, retained DOM node: {retained}")
 
 
 def online(browser, url, errors):
@@ -124,9 +134,10 @@ def online(browser, url, errors):
         const watcher = new MutationObserver(async () => {
           if (piece.dataset.pieceSquare !== 'e4') return;
           watcher.disconnect();
-          await new Promise(done => setTimeout(done, 35));
+          const movement = piece.getAnimations()[0];
+          await new Promise(done => setTimeout(done, 75));
           const during = piece.getBoundingClientRect().top;
-          await new Promise(done => setTimeout(done, 215));
+          await movement?.finished;
           resolve([before, during, piece.getBoundingClientRect().top,
             piece === document.querySelector('[data-piece-square=e4]')]);
         });
@@ -244,7 +255,7 @@ def special_moves(page):
     click_move(page, "e4d5")
     expect(page.locator(".board-piece.vanishing")).to_have_count(0)
     observe_piece(page, "d5", "wp")
-    page.locator("[data-action=local-undo]").click()
+    page.locator("#board-undo").click()
     observe_piece(page, "d5", "bp")
     drag(page, "e4", "e6")
     observe_piece(page, "e4", "wp")
@@ -277,7 +288,7 @@ def special_moves(page):
     click_move(page, "e5d6")
     observe_piece(page, "d6", "wp")
     expect(page.locator("[data-piece-square=d5]")).to_have_count(0)
-    page.locator("[data-action=local-undo]").click()
+    page.locator("#board-undo").click()
     observe_piece(page, "d5", "bp")
 
     local(page, fen="7k/P7/8/8/8/8/8/7K w - - 0 1")
@@ -303,10 +314,63 @@ def special_moves(page):
     print("Local: real interpolation,  capture, both castles, en passant, underpromotion, drag, return, undo and adjacent replay")
 
 
+def wait_for_reply(page, move, key):
+    milliseconds = page.evaluate("""async ([move, key]) => {
+      const moves = () => {
+        const save = JSON.parse(localStorage.getItem(key));
+        return (save.state || save).moves;
+      };
+      const length = moves().length;
+      document.querySelector('[data-square=' + move.slice(0, 2) + ']').click();
+      const start = performance.now();
+      document.querySelector('[data-square=' + move.slice(2, 4) + ']').click();
+      if (moves().length !== length + 1) throw new Error('Player move not committed');
+      while (moves().length < length + 2) {
+        if (performance.now() - start > 5000) throw new Error('Reply did not arrive');
+        await new Promise(requestAnimationFrame);
+      }
+      return performance.now() - start;
+    }""", [move, key])
+    assert 1000 <= milliseconds <= 2050, milliseconds
+    return round(milliseconds)
+
+
+def computer_undo(page):
+    undo = page.locator("#board-undo")
+    local(page, "engine")
+    expect(undo).to_be_visible()
+    expect(undo).to_be_disabled()
+    click_move(page, "e2e4")
+    expect(page.locator("#board-status")).to_contain_text("电脑思考中")
+    undo.click()
+    page.wait_for_timeout(1700)
+    expect(page.locator("#move-list button")).to_have_count(0)
+    delay = wait_for_reply(page, "d2d4", "quiet-chess.local")
+    undo.click()
+    observe_piece(page, "d2", "wp")
+    expect(page.locator("#move-list button")).to_have_count(0)
+
+    fen = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
+    mate = next(iter(forced_tree(chess.Board(fen), 1)))
+    local(page, "engine", fen=fen)
+    click_move(page, mate)
+    expect(page.locator("#room-title")).to_have_text("白方获胜")
+    finished_id = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.local')).id")
+    history_has_game = """id => JSON.parse(localStorage.getItem('quiet-chess.localHistory')).some(game => game.id === id)"""
+    assert page.evaluate(history_has_game, finished_id)
+    undo.click()
+    expect(page.locator("#room-title")).to_have_text("挑战电脑")
+    assert not page.evaluate(history_has_game, finished_id)
+    click_move(page, mate)
+    expect(page.locator("#room-title")).to_have_text("白方获胜")
+    print(f"Computer undo before and after reply, reopening checkmate; reply after {delay} ms")
+
+
 def local_handicap(page):
     page.locator("#home").click()
     page.locator("[data-local-mode=human]").click()
     form = page.locator("#local-form")
+    form.locator("input[name=fen]").clear()
     form.locator(".handicap summary").click()
     form.locator("[data-handicap-square=a1]").click()
     expect(page.locator('[data-piece-square=a1]')).to_have_count(0)
@@ -434,40 +498,51 @@ def training(page):
     choose(endgame)
     click_move(page, win)
     page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
-    page.locator("#drill-undo").click()
+    page.locator("#board-undo").click()
     assert history() == []
     expect(page.locator("#drill-count")).to_contain_text("已用 0 步")
     click_move(page, win)
-    page.locator("#drill-undo").click()
+    page.locator("#board-undo").click()
     expect(page.locator("#board-status")).to_contain_text("白方走棋")
     assert history() == []
 
     tactic = data("mate2")[0]
     first = next(iter(tactic["solutions"]))
     choose(tactic)
-    expect(page.locator("#drill-undo")).to_be_disabled()
+    expect(page.locator("#board-undo")).to_be_disabled()
     page.evaluate("""move => {
       document.querySelector('[data-square=' + move.slice(0, 2) + ']').click();
       document.querySelector('[data-square=' + move.slice(2, 4) + ']').click();
-      const undo = document.querySelector('#drill-undo');
+      const undo = document.querySelector('#board-undo');
       if (undo.disabled) throw new Error('Undo still disabled with a defense pending');
       undo.click();
     }""", first)
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(1700)
     assert history() == []
     expect(page.locator("#drill-feedback")).to_contain_text("已悔棋")
-    click_move(page, first)
-    page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
-    page.locator("#drill-undo").click()
+    delay = wait_for_reply(page, first, "quiet-chess.training-session")
+    page.locator("#board-undo").click()
     assert history() == []
     page.reload()
     expect(page.locator("#drill-count")).to_contain_text("已用 0 步")
-    expect(page.locator("#drill-undo")).to_be_disabled()
+    expect(page.locator("#board-undo")).to_be_disabled()
     click_move(page, first)
     page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
-    click_move(page, next(iter(tactic["solutions"][first][history()[-1]])))
+    mate = next(iter(tactic["solutions"][first][history()[-1]]))
+    click_move(page, mate)
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
-    print("Training undo: canceled pending defense, restored both plies, persisted position and solved after reload")
+    read_attempts = """id => JSON.parse(localStorage.getItem('quiet-chess.training-progress'))[id]?.attempts || 0"""
+    attempts = page.evaluate(read_attempts, tactic["id"])
+    page.reload()
+    expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    page.locator("#board-undo").click()
+    expect(page.locator("#drill-result")).to_be_hidden()
+    expect(page.locator("#drill-count")).to_contain_text("已用 1 步")
+    assert page.evaluate(read_attempts, tactic["id"]) == attempts - 1
+    click_move(page, mate)
+    expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    assert page.evaluate(read_attempts, tactic["id"]) == attempts
+    print(f"Training undo before and after reply, reopening solved drill after refresh; reply after {delay} ms")
 
     for depth in (1, 2, 3):
         items = data(f"mate{depth}")
@@ -595,10 +670,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1')")
+    page.evaluate("caches.open('quiet-chess-v1.1.1')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.1"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.2"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
@@ -662,6 +737,7 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(address)
         special_moves(page)
+        computer_undo(page)
         local_handicap(page)
         editor(page)
         training(page)

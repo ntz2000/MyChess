@@ -1,4 +1,4 @@
-const cacheName = "quiet-chess-v1.1.1";
+const cacheName = "quiet-chess-v1.1.2";
 const shell = [
   "/", "/static/style.css", "/static/app.js", "/static/engine.js", "/static/board-motion.js",
   "/static/editor.js", "/static/training.js", "/static/vendor/chess.js",
