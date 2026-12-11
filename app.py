@@ -313,7 +313,19 @@ async def create_room(body: NewRoom, request: Incoming):
         board = chess.Board(body.fen.strip() or chess.STARTING_FEN)
     except ValueError as error:
         raise HTTPException(422, "FEN 格式无效。") from error
-    if not board.is_valid() or board.is_game_over():
+    status = board.status()
+    invalid = (
+        (chess.STATUS_NO_WHITE_KING | chess.STATUS_NO_BLACK_KING | chess.STATUS_TOO_MANY_KINGS, "双方各需要恰好一个王。"),
+        (chess.STATUS_PAWNS_ON_BACKRANK, "兵不能放在第一或第八横线。"),
+        (chess.STATUS_BAD_CASTLING_RIGHTS, "易位权与王、车的初始位置不符。"),
+        (chess.STATUS_INVALID_EP_SQUARE, "过路兵目标与上一步兵走两格的局面不符。"),
+        (chess.STATUS_OPPOSITE_CHECK, "未轮到走棋的一方不能被将军，双方的王不能相邻。"),
+        (chess.STATUS_TOO_MANY_CHECKERS | chess.STATUS_IMPOSSIBLE_CHECK, "当前将军状态不符合规则。"),
+    )
+    for flag, message in invalid:
+        if status & flag:
+            raise HTTPException(422, message)
+    if status != chess.STATUS_VALID or board.is_game_over():
         raise HTTPException(422, "请输入合法且尚未结束的棋局。")
     color = secrets.choice(COLORS) if body.color == "random" else body.color
     alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"

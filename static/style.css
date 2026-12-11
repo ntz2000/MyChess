@@ -179,3 +179,13 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .board-piece.dragging{z-index:6;will-change:transform}
 .board-piece.vanishing{z-index:1}
 .square.target.capture::after{border-width:clamp(2px,.6cqw,5px)}
+
+.editor-pieces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.editor-pieces button{display:grid;place-items:center;padding:2px;min-height:34px;touch-action:none;border:1px solid var(--border);border-radius:5px;background:var(--field)}
+.editor-pieces button[aria-pressed=true]{border-color:var(--accent);background:var(--panel-raised)}
+.editor-pieces button .piece{width:min(100%,42px);height:auto}
+.editor-pieces button[data-tool="move"],.editor-pieces button[data-tool="erase"]{grid-column:span 3}
+.editor-actions{margin:13px 0}
+.field-error{font-size:.86rem;color:var(--danger)}
+.field-error:empty{display:none}
+#editor-castle{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);margin:6px 0 10px;gap:3px}

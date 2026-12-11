@@ -1,5 +1,6 @@
 import { Chess } from "./vendor/chess.js";
 import { Engine } from "./engine.js";
+import { Editor, validFen } from "./editor.js";
 import { BoardMotion, motionDuration } from "./board-motion.js";
 
 const $ = selector => document.querySelector(selector);
@@ -37,6 +38,7 @@ const token = get("token") || [...crypto.getRandomValues(new Uint8Array(32))]
 put("token", token);
 
 let mode = "home";
+const editor = new Editor();
 let state = null;
 let code = null;
 let watch = false;
@@ -136,25 +138,6 @@ document.documentElement.dataset.palette = get("palette", "warm");
 $("#sound").setAttribute("aria-pressed", soundEnabled);
 $("#create [name=name]").value = get("name", "");
 $("#take-seat [name=name]").value = get("name", "");
-
-function validFen(fen) {
-  const board = new Chess(fen || initial);
-  if (board.isGameOver()) throw new Error("请输入尚未结束的棋局。");
-  const [placement, turn, castling] = board.fen().split(" ");
-  const counts = piece => [...placement].filter(symbol => symbol === piece).length;
-  if (["P", "p"].some(piece => counts(piece) > 8)) throw new Error("每方最多有八个兵。");
-  const pieces = [...placement].filter(symbol => /[a-z]/i.test(symbol));
-  if (pieces.filter(p => p === p.toUpperCase()).length > 16 ||
-      pieces.filter(p => p === p.toLowerCase()).length > 16) throw new Error("每方最多有十六个棋子。");
-  const idleKing = board.findPiece({ color: opponent(turn), type: "k" })[0];
-  if (board.isAttacked(idleKing, turn)) throw new Error("未轮到走棋的一方不能被将军。");
-  for (const [flag, king, rook, side] of [["K", "e1", "h1", "w"], ["Q", "e1", "a1", "w"],
-    ["k", "e8", "h8", "b"], ["q", "e8", "a8", "b"]]) {
-    if (castling.includes(flag) && (board.get(king)?.type !== "k" || board.get(king)?.color !== side ||
-        board.get(rook)?.type !== "r" || board.get(rook)?.color !== side)) throw new Error("FEN 易位权与棋子位置不符。");
-  }
-  return board.fen();
-}
 
 function stopShared() {
   session += 1;
@@ -298,13 +281,13 @@ function updateBoard() {
 }
 
 function viewPly() { return Math.min(replay ?? record.length, record.length); }
-function displayBoard() { return replay === null ? turnBoard : new Chess(positions[viewPly()]); }
+function displayBoard() { return mode === "editor" ? editor : replay === null ? turnBoard : new Chess(positions[viewPly()]); }
 
 function canMove() {
   if (pendingMove || replay !== null) return false;
   if (mode === "room") return Boolean(state?.game.active && state.role === turnBoard.turn());
   if (mode !== "playing" || !localGame || localGame.finished || localGame.thinking) return false;
-  return localGame.mode === "human" || turnBoard.turn() === localGame.side;
+  return localGame.mode === "human" || localGame.mode === "analysis" || turnBoard.turn() === localGame.side;
 }
 
 function makeBoard() {
@@ -327,6 +310,7 @@ function drawBoard() {
   if (boardOrder.length === 0 || boardOrder[0] !== (orientation === "w" ? "a8" : "h1")) makeBoard();
   const board = displayBoard();
   const last = record[viewPly() - 1];
+  const chosen = mode === "editor" ? editor.source : selected;
   const legal = selected && canMove() ? board.moves({ square: selected, verbose: true }) : [];
   const targets = new Set(legal.map(move => move.to));
   const checked = board.isCheck() ? board.findPiece({ color: board.turn(), type: "k" })[0] : null;
@@ -337,13 +321,13 @@ function drawBoard() {
     const dark = (square.charCodeAt(0) - 97 + Number(square[1])) % 2 === 1;
     const target = targets.has(square);
     button.className = ["square", dark ? "dark" : "light", square === checked ? "check" : "",
-      square === last?.from || square === last?.to ? "last" : "", square === selected ? "pick" : "",
+      square === last?.from || square === last?.to ? "last" : "", square === chosen ? "pick" : "",
       target ? "target" : "", target && legal.some(move => move.to === square && move.captured) ? "capture" : "",
     ].filter(Boolean).join(" ");
-    button.classList.toggle("movable", Boolean(moving && piece && piece.color === board.turn()));
+    button.classList.toggle("movable", Boolean(piece && (mode === "editor" || moving && piece.color === board.turn())));
     button.setAttribute("aria-label", square + (piece ? " " + colors[piece.color] + pieceName[piece.type] : " 空格") +
       (target ? "，可落子" : ""));
-    button.setAttribute("aria-pressed", square === selected);
+    button.setAttribute("aria-pressed", square === chosen);
     html(button, (index % 8 === 7 ? '<span class="coord rank" aria-hidden="true">' + square[1] + "</span>" : "") +
       (index >= 56 ? '<span class="coord file" aria-hidden="true">' + square[0] + "</span>" : ""));
   });
@@ -351,6 +335,7 @@ function drawBoard() {
 }
 
 function selectSquare(square) {
+  if (mode === "editor") { editor.click(square); renderEditor(); return; }
   if (!canMove()) return;
   if (square === selected) {
     selected = null;
@@ -440,7 +425,7 @@ function renderRoom() {
   const ended = Boolean(game?.finished);
   const chessActive = Boolean(state?.game.active);
   const title = ended ? resultTitle(game.result) : isRoom ? (chessActive ? "对局进行中" : "等待棋友")
-    : isLocal ? ({ human: "同屏双人", engine: "挑战电脑", puzzle: "残局练习" })[localGame.mode] : "棋谱回放";
+    : isLocal ? ({ human: "同屏双人", engine: "挑战电脑", puzzle: "残局练习", analysis: "自由分析" })[localGame.mode] : "棋谱回放";
   $("#room-title").textContent = title;
   $("#room-meta").textContent = isRoom ? "ROOM " + state.code : isLocal ? "LOCAL GAME" : "GAME RECORD";
   $("#room-description").textContent = ended ? (game.reason_label || game.reason || "对局结束")
@@ -522,6 +507,8 @@ function renderChat() {
 function render() {
   const game = getGame();
   visible($("#landing"), mode === "home");
+  visible($("#editor"), mode === "editor");
+  if (mode === "editor") renderEditor(false);
   visible($("#lobby"), mode === "online");
   visible($("#practice"), mode === "local");
   visible($("#history"), mode === "history");
@@ -538,7 +525,7 @@ function render() {
   playerRows();
   if (game) renderRoom();
   if (mode === "history") renderHistory();
-  $("#board-status").textContent = !game ? "标准开局" : replay !== null ?
+  $("#board-status").textContent = mode === "editor" ? colors[editor.data.turn] + "先走" : !game ? "标准开局" : replay !== null ?
     "复盘 · " + (viewPly() === 0 ? "起始局面" : record[viewPly() - 1].san) : game.finished ? resultTitle(game.result) :
     state && !game.active ? "等棋友入座后开局" : localGame?.thinking ? "电脑思考中…" :
     colors[turnBoard.turn()] + "走棋" + (turnBoard.isCheck() ? " · 将军" : "");
@@ -558,7 +545,7 @@ function setReplay(ply, manual = true) {
 }
 
 function persistLocal() {
-  if (!localGame) return;
+  if (!localGame || localGame.mode === "analysis") return;
   const { thinking, engineFailed, ...saved } = localGame;
   put("local", saved);
   if (saved.finished) {
@@ -571,7 +558,7 @@ function newLocal(settings) {
   navigate("playing");
   const puzzle = settings.mode === "puzzle" ? puzzles[settings.puzzle] : null;
   const fen = puzzle?.fen || settings.fen || initial;
-  const side = settings.mode === "human" ? null : settings.side === "random" ?
+  const side = ["human", "analysis"].includes(settings.mode) ? null : settings.side === "random" ?
     (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? "w" : "b")
     : puzzle ? new Chess(fen).turn() : settings.side;
   const names = side ? { [side]: get("name", "") || "棋手", [opponent(side)]: "Stockfish" } : colors;
@@ -581,7 +568,8 @@ function newLocal(settings) {
     goal: puzzle?.goal, limit: puzzle?.moves, names, moves: [], result: "*", finished: null,
     settings, reason: null,
   };
-  resetView(side || "w");
+  resetView(side || settings.orientation || "w");
+  if (settings.mode === "analysis") tab = "review";
   updateBoard();
   persistLocal();
   render();
@@ -1051,6 +1039,12 @@ boardEl.onpointerup = event => {
   if (!started) return;
   suppressClick = true;
   const to = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-square]")?.dataset.square;
+  if (mode === "editor") {
+    if (to && from !== to) editor.place(to, from, null);
+    dragReturn();
+    renderEditor();
+    return;
+  }
   if (!to || from === to || !canMove() || !boardMotion.drag) { dragReturn(); return; }
   boardMotion.drag.released = true;
   requestMove(from, to);
@@ -1093,6 +1087,105 @@ $("#room").onclick = event => {
   } else if (action === "local-draw" && confirm("以和棋结束本局？")) {
     endLocal("1/2-1/2", "协议和棋");
   }
+};
+
+const editorTools = $("#editor-pieces");
+const editorFields = ["turn", "ep", "half", "full"];
+const editorMessage = (message = "") => { $("#editor-error").textContent = message; };
+function renderEditor(redraw = true) {
+  $("#editor-fen").value = editor.fen();
+  for (const field of editorFields) $("#editor-" + field).value = editor.data[field];
+  for (const checkbox of $$("#editor-castle input")) checkbox.checked = editor.data.castling.includes(checkbox.value);
+  for (const button of editorTools.children) button.setAttribute("aria-pressed", (editor.tool || "move") === button.dataset.tool);
+  $('[data-edit="undo"]').disabled = !editor.stack.length;
+  $('[data-edit="redo"]').disabled = !editor.future.length;
+  if (redraw) {
+    editorMessage();
+    drawBoard();
+    $("#board-status").textContent = colors[editor.data.turn] + "先走";
+  }
+}
+
+html(editorTools, [..."KQRBNPkqrbnp"].map(piece => {
+  const type = piece.toLowerCase();
+  const side = piece === type ? "b" : "w";
+  return '<button type="button" data-tool="' + piece + '" aria-label="' + colors[side] + pieceName[type] + '">' +
+    pieceImage(side, type) + '</button>';
+}).join("") + '<button type="button" data-tool="move">移动</button><button type="button" data-tool="erase">删除</button>');
+editorTools.onclick = event => {
+  const tool = event.target.closest("[data-tool]")?.dataset.tool;
+  if (!tool) return;
+  editor.tool = tool === "move" ? null : tool;
+  editor.source = null;
+  renderEditor();
+};
+let palettePointer;
+editorTools.onpointerdown = event => {
+  const button = event.target.closest("[data-tool]");
+  if (event.button !== 0 || button?.dataset.tool.length !== 1) return;
+  palettePointer = { button, id: event.pointerId };
+  button.setPointerCapture(event.pointerId);
+};
+editorTools.onpointerup = event => {
+  if (event.pointerId !== palettePointer?.id) return;
+  const square = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-square]")?.dataset.square;
+  if (square) {
+    editor.tool = palettePointer.button.dataset.tool;
+    editor.place(square, null);
+    renderEditor();
+  }
+  palettePointer = null;
+};
+editorTools.onpointercancel = () => { palettePointer = null; };
+for (const field of editorFields) $("#editor-" + field).onchange = event => {
+  editor.commit({ ...editor.data, [field]: event.target.value });
+  renderEditor();
+};
+$("#editor-castle").onchange = () => {
+  editor.commit({ ...editor.data, castling: $$("#editor-castle input:checked").map(input => input.value).join("") || "-" });
+  renderEditor();
+};
+$("#editor-mode").onchange = event => {
+  visible($("#editor-level-label"), event.target.value === "engine");
+  $("#editor-launch").textContent = ({ analysis: "开始分析", online: "创建不限时房间", save: "保存训练题" })[event.target.value] || "开始对弈";
+};
+$("#editor").addEventListener("click", async event => {
+  const action = event.target.closest("[data-edit]")?.dataset.edit;
+  if (!action) return;
+  const field = $("#editor-fen");
+  try {
+    if (action === "undo" || action === "redo") editor.rewind(action === "redo");
+    if (action === "clear" || action === "reset") editor.load(action === "reset" ? initial : "8/8/8/8/8/8/8/8 w - - 0 1");
+    if (action === "import") editor.load(field.value);
+    if (action === "copy") {
+      try { await navigator.clipboard.writeText(editor.fen()); alertUser("FEN 已复制。"); }
+      catch { field.value = editor.fen(); field.select(); editorMessage("已选中 FEN，请使用系统复制。"); }
+      return;
+    }
+    renderEditor();
+  } catch (error) { editorMessage(error.message); }
+});
+$("#editor-launch").onclick = async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const fen = validFen(editor.fen());
+    const side = $("#editor-side").value;
+    const next = $("#editor-mode").value;
+    if (next === "save") {
+      const saved = get("personal-puzzles", []);
+      if (saved.some(item => item.fen === fen && item.side === side)) throw new Error("这个局面和执棋颜色已经保存。");
+      put("personal-puzzles", [...saved, { id: "personal-" + crypto.randomUUID(), fen, side, name: "自定义残局 " + (saved.length + 1) }]);
+      editorMessage("已保存个人残局。");
+    } else if (next === "online") {
+      const expected = session;
+      const incoming = await api("/rooms", { body: { name: get("name", ""), color: side, fen, minutes: 0, increment: 0 } });
+      if (expected === session) await openRoom(incoming.code, false, incoming);
+    } else {
+      newLocal({ mode: next, side, fen, level: $("#editor-level").value, orientation: side });
+    }
+  } catch (error) { editorMessage(error.message); }
+  finally { button.disabled = false; }
 };
 
 const params = new URLSearchParams(location.search);

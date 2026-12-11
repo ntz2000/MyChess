@@ -57,6 +57,7 @@
           <button data-page="online" class="primary" type="button">好友联机</button>
           <button data-local-mode="engine" class="secondary" type="button">挑战电脑</button>
           <button data-local-mode="human" class="secondary" type="button">本地双人</button>
+          <button data-page="editor" class="secondary" type="button">自定义棋局</button>
           <button data-page="history" class="secondary" type="button">历史棋谱</button>
         </div>
       </section>
@@ -103,6 +104,41 @@
           <button type="submit" class="primary">开始练习</button>
           <button type="button" id="resume-local" class="secondary" hidden>继续上次练习</button>
         </form>
+      </section>
+
+      <section id="editor" class="panel" hidden>
+        <div class="panel-heading"><h1>自定义摆棋</h1><p>选中或拖动棋子。切换到「移动」可调整已有棋子。</p></div>
+        <div id="editor-pieces" class="editor-pieces" aria-label="棋子工具栏"></div>
+        <div class="actions editor-actions">
+          <button data-edit="undo" type="button">撤销</button><button data-edit="redo" type="button">重做</button>
+          <button data-edit="clear" type="button">清空</button><button data-edit="reset" type="button">初始局面</button>
+        </div>
+        <div class="form-stack">
+          <label>FEN<input id="editor-fen" placeholder="粘贴 FEN 后点击导入" spellcheck="false"></label>
+          <div class="actions">
+            <button data-edit="import" type="button">导入 FEN</button><button data-edit="copy" type="button">复制 FEN</button>
+          </div>
+          <p id="editor-error" class="field-error" role="status"></p>
+          <div class="form-row">
+            <label>先走方<select id="editor-turn"><option value="w">白方</option><option value="b">黑方</option></select></label>
+            <label>我的执棋颜色<select id="editor-side"><option value="w">白方</option><option value="b">黑方</option></select></label>
+          </div>
+          <label>使用方式<select id="editor-mode"><option value="human">同屏双人</option><option value="engine">挑战 Stockfish</option><option value="analysis">自由分析</option><option value="online">创建好友联机房间</option><option value="save">保存为个人残局训练题</option></select></label>
+          <label id="editor-level-label" hidden>电脑难度<select id="editor-level"><option value="0">入门</option><option value="6">休闲</option><option value="12">进阶</option><option value="20" selected>最强</option></select></label>
+          <details class="details">
+            <summary>高级设置</summary>
+            <fieldset id="editor-castle"><legend>王车易位权</legend>
+              <label><input type="checkbox" value="K"> 白方短易位</label><label><input type="checkbox" value="Q"> 白方长易位</label>
+              <label><input type="checkbox" value="k"> 黑方短易位</label><label><input type="checkbox" value="q"> 黑方长易位</label>
+            </fieldset>
+            <label>吃过路兵目标格<input id="editor-ep" maxlength="2" placeholder="例如 e6，默认 -"></label>
+            <div class="form-row">
+              <label>半回合计数<input id="editor-half" type="number" min="0" value="0"></label>
+              <label>完整回合数<input id="editor-full" type="number" min="1" value="1"></label>
+            </div>
+          </details>
+          <button id="editor-launch" type="button" class="primary">开始对弈</button>
+        </div>
       </section>
 
       <section id="room" class="panel room-panel" hidden>
