@@ -380,6 +380,7 @@ export class Training {
   invalidateHint() {
     const run = this.current;
     if (!run) return;
+    this.hintRequest = null;
     this.host.stopHint();
     run.pendingHint = false;
     run.hintLevel = 0;
@@ -466,7 +467,13 @@ export class Training {
     return this.playerMoves(game) > 1 ? 1 : 0;
   }
 
-  render(board, game) {
+  rewound(game) {
+    this.invalidateHint();
+    this.current.feedback = "已悔棋，轮到你走。";
+    this.save(game);
+  }
+
+  render(board, game, canUndo) {
     const run = this.current;
     if (!run) return;
     const { item } = run;
@@ -490,6 +497,7 @@ export class Training {
         text("p", item.explanation));
     }
     $("#drill-stop").hidden = run.finished;
+    $("#drill-undo").disabled = !canUndo;
     $("#drill-retry").hidden = !game.engineFailed || run.finished;
     $("#drill-prev").disabled = this.cursor === 0;
     $("#drill-next").disabled = !run.finished || this.cursor >= this.quantity - 1;
@@ -513,22 +521,24 @@ export class Training {
     }
     const board = this.host.board();
     const fen = board.fen();
+    const request = this.hintRequest = {};
     run.pendingHint = true;
     this.host.render();
     try {
       const tactic = run.item.type === "mate";
       const proof = tactic ? lineFrom(this.tree(this.host.game())) : null;
       const result = proof ? { best: proof[0], pv: proof } : await this.host.hint(fen);
-      if (this.current !== run || this.host.board().fen() !== fen || !run.pendingHint) return;
+      if (this.current !== run || this.host.board().fen() !== fen || this.hintRequest !== request) return;
       const move = playUci(new Chess(fen), result.best);
       run.arrow = { from: move.from, to: level >= 3 ? move.to : null };
       const line = this.sanLine(fen, result.pv || [result.best]);
       run.hintText = level === 4 ? (tactic ? "一条强制解法 " : "推荐变化 ") + line.join(" ") + "。 " + run.item.explanation :
         level === 3 ? "试试 " + move.san + "。" : "关注 " + move.from + " 的棋子。";
     } catch (error) {
-      if (this.current === run && run.pendingHint) run.hintText = error.message;
+      if (this.current === run && this.hintRequest === request) run.hintText = error.message;
     } finally {
-      if (this.current === run && run.pendingHint) {
+      if (this.current === run && this.hintRequest === request) {
+        this.hintRequest = null;
         run.pendingHint = false;
         this.save(this.host.game());
         this.host.render();

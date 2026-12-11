@@ -187,14 +187,37 @@ def online(browser, url, errors):
     w.locator("#create select[name=time]").select_option("custom")
     w.locator("#create input[name=minutes]").fill("2")
     w.locator("#create input[name=increment]").fill("3")
+    w.locator("#create .handicap summary").click()
+    w.locator('#create [data-handicap-square=h1]').click()
+    w.locator('#create [data-handicap-square=d1]').click()
+    expect(w.locator('[data-piece-square=d1]')).to_have_count(0)
     w.locator("#create button[type=submit]").click()
     expect(w.locator("#room-title")).to_have_text("等待棋友")
     b.goto(w.url)
     b.locator("#take-seat button").click()
     expect(w.locator("#room-description")).to_contain_text("2 分钟 + 3 秒")
+    expect(b.locator("#room-handicap")).to_have_text("白方让后（d1）、车（h1）")
+    expect(b.locator('[data-piece-square=h1]')).to_have_count(0)
     expect(w.locator("[data-clock=w]")).to_have_class("clock active")
     click_move(w, "d2d4")
     expect(b.locator("[data-clock=b]")).to_have_class("clock active")
+
+    w.locator('[data-action=swap]').click()
+    expect(b.locator("#proposal")).to_contain_text("交换黑白")
+    b.locator('[data-action=decline]').click()
+    expect(w.locator("#proposal")).to_be_hidden()
+    expect(w.locator("#room-description")).to_contain_text("你执白方")
+    w.locator('[data-action=swap]').click()
+    b.locator('[data-action=accept]').click()
+    expect(w.locator("#room-description")).to_contain_text("你执黑方")
+    expect(b.locator("#room-description")).to_contain_text("你执白方")
+    expect(w.locator("[data-square]").first).to_have_attribute("data-square", "h1")
+    expect(b.locator("[data-square]").first).to_have_attribute("data-square", "a8")
+    observe_piece(w, "d4", "wp")
+    click_move(w, "e7e5")
+    observe_piece(b, "e5", "bp")
+    w.reload()
+    expect(w.locator("#room-description")).to_contain_text("你执黑方")
 
     w.locator("#home").click()
     w.locator(".landing [data-page=editor]").click()
@@ -211,7 +234,7 @@ def online(browser, url, errors):
     observe_piece(w, "d3", "bq")
     for context in contexts:
         context.close()
-    print("Online: isolated player identities, watch, animation, clocks, reconnect, refresh, undo, draw, PGN, review, rematch, resign, chat and custom FEN")
+    print("Online: isolated player identities, watch, animation, clocks, reconnect, refresh, undo, draw, PGN, review, rematch, resign, chat, agreed color swap, handicap and custom FEN")
 
 
 def special_moves(page):
@@ -225,8 +248,17 @@ def special_moves(page):
     observe_piece(page, "d5", "bp")
     drag(page, "e4", "e6")
     observe_piece(page, "e4", "wp")
+    page.evaluate("""() => {
+      const piece = document.querySelector('[data-piece-square=e4]');
+      window.dropFrames = null;
+      new MutationObserver(() => {
+        if (piece.dataset.pieceSquare === 'd5') window.dropFrames = piece.getAnimations()[0].effect.getKeyframes();
+      }).observe(piece, { attributes: true, attributeFilter: ['data-piece-square'] });
+    }""")
     drag(page, "e4", "d5")
     observe_piece(page, "d5", "wp")
+    frames = page.evaluate("window.dropFrames")
+    assert "scale(1.08" in frames[0]["transform"] and "scale(1)" in frames[-1]["transform"], frames
 
     local(page, fen="r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
     click_move(page, "e1g1")
@@ -257,8 +289,48 @@ def special_moves(page):
     local(page)
     click_move(page, "e2e4")
     assert page.locator("[data-piece-square=e4]").evaluate("node => node.getAnimations().length") == 0
+    page.locator("#settings-open").click()
+    expect(page.locator("#motion-note")).to_be_visible()
+    page.locator("#motion-follow-system").uncheck()
+    expect(page.locator("#motion-note")).to_be_hidden()
+    page.locator("#preferences .primary").click()
+    local(page)
+    measure_move(page, "e2", "e4")
+    page.locator("#settings-open").click()
+    page.locator("#motion-follow-system").check()
+    page.locator("#preferences .primary").click()
     page.emulate_media(reduced_motion="no-preference")
     print("Local: real interpolation,  capture, both castles, en passant, underpromotion, drag, return, undo and adjacent replay")
+
+
+def local_handicap(page):
+    page.locator("#home").click()
+    page.locator("[data-local-mode=human]").click()
+    form = page.locator("#local-form")
+    form.locator(".handicap summary").click()
+    form.locator("[data-handicap-square=a1]").click()
+    expect(page.locator('[data-piece-square=a1]')).to_have_count(0)
+    form.locator("button[type=submit]").click()
+    expect(page.locator("#room-handicap")).to_contain_text("车（a1）")
+    click_move(page, "e2e4")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator('[data-action=local-swap]').click()
+    expect(page.locator("#near-player")).to_contain_text("玩家一")
+    expect(page.locator("[data-square]").first).to_have_attribute("data-square", "h1")
+    observe_piece(page, "e4", "wp")
+
+    page.locator("#home").click()
+    page.locator("[data-local-mode=engine]").click()
+    form.locator("[data-handicap-side]").select_option("b")
+    form.locator("[data-handicap-square=d8]").click()
+    form.locator("[name=side]").select_option("b")
+    form.locator("button[type=submit]").click()
+    expect(page.locator("#room-handicap")).to_have_text("黑方让后（d8）")
+    expect(page.locator("#move-list button").first).to_be_visible(timeout=20000)
+    expect(page.locator("[data-piece=bq]")).to_have_count(0)
+    page.locator('#leave').click()
+    form.locator("[data-handicap-clear]").click()
+    print("Local: color swap, user-selected handicap previews and Stockfish handicap")
 
 
 def editor(page):
@@ -356,6 +428,46 @@ def training(page):
                 proof = proof[history()[-1]]
         expect(page.locator("#drill-result")).to_contain_text("练习完成")
     print("Completed KQK, KRK, KRRK and KBBK checkmates against Stockfish")
+
+    endgame = next(item for item in endgames if item["id"] == "kqk-03")
+    win = next(iter(forced_tree(chess.Board(endgame["fen"]), 2)))
+    choose(endgame)
+    click_move(page, win)
+    page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
+    page.locator("#drill-undo").click()
+    assert history() == []
+    expect(page.locator("#drill-count")).to_contain_text("已用 0 步")
+    click_move(page, win)
+    page.locator("#drill-undo").click()
+    expect(page.locator("#board-status")).to_contain_text("白方走棋")
+    assert history() == []
+
+    tactic = data("mate2")[0]
+    first = next(iter(tactic["solutions"]))
+    choose(tactic)
+    expect(page.locator("#drill-undo")).to_be_disabled()
+    page.evaluate("""move => {
+      document.querySelector('[data-square=' + move.slice(0, 2) + ']').click();
+      document.querySelector('[data-square=' + move.slice(2, 4) + ']').click();
+      const undo = document.querySelector('#drill-undo');
+      if (undo.disabled) throw new Error('Undo still disabled with a defense pending');
+      undo.click();
+    }""", first)
+    page.wait_for_timeout(400)
+    assert history() == []
+    expect(page.locator("#drill-feedback")).to_contain_text("已悔棋")
+    click_move(page, first)
+    page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
+    page.locator("#drill-undo").click()
+    assert history() == []
+    page.reload()
+    expect(page.locator("#drill-count")).to_contain_text("已用 0 步")
+    expect(page.locator("#drill-undo")).to_be_disabled()
+    click_move(page, first)
+    page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
+    click_move(page, next(iter(tactic["solutions"][first][history()[-1]])))
+    expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    print("Training undo: canceled pending defense, restored both plies, persisted position and solved after reload")
 
     for depth in (1, 2, 3):
         items = data(f"mate{depth}")
@@ -483,10 +595,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1')")
+    page.evaluate("caches.open('quiet-chess-v1.1')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.1"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
@@ -550,6 +662,7 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(address)
         special_moves(page)
+        local_handicap(page)
         editor(page)
         training(page)
         context.close()

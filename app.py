@@ -35,7 +35,7 @@ REASONS = {
     "draw_claim": "规则和棋", "draw_agreed": "协议和棋", "resign": "认输",
     "timeout": "超时", "timeout_draw": "超时和棋（另一方子力不足）",
 }
-PROPOSALS = {"undo", "draw", "rematch"}
+PROPOSALS = {"undo", "draw", "swap", "rematch"}
 
 
 def timestamp():
@@ -89,6 +89,7 @@ class NewRoom(BaseModel):
     minutes: int = Field(default=0, ge=0, le=180)
     increment: int = Field(default=0, ge=0, le=120)
     fen: str = Field(default="", max_length=120)
+    handicap: list[str] = Field(default_factory=list, max_length=15)
 
 
 class Join(BaseModel):
@@ -171,7 +172,8 @@ def publish(code):
 def new_game(room, start=False):
     base = room["minutes"] * 60000
     return {
-        "id": secrets.token_hex(10), "fen": room["fen"], "moves": [], "revision": 0,
+        "id": secrets.token_hex(10), "fen": room["fen"], "handicap": room.get("handicap", []),
+        "moves": [], "revision": 0,
         "clock": dict.fromkeys(COLORS, base), "clock_history": [],
         "started": timestamp() if start else None, "finished": None, "result": "*",
         "reason": None, "proposal": None, "review": 0,
@@ -252,7 +254,7 @@ def snapshot(room, board, token):
         "messages": room["messages"], "game": {
             **{k: game[k] for k in ("id", "fen", "moves", "started", "finished", "result", "reason",
                                     "proposal", "review", "revision")},
-            "reason_label": REASONS.get(game["reason"]), "turn": side(board),
+            "handicap": game.get("handicap", []), "reason_label": REASONS.get(game["reason"]), "turn": side(board),
             "clock": live_clock(room, board, now), "active": active,
             "claimable": active and role == side(board) and board.can_claim_draw(),
         }
@@ -306,6 +308,22 @@ async def health():
     return {"ok": True}
 
 
+def apply_handicap(board, squares):
+    """Remove selected starting pieces and revoke the corresponding castling rights."""
+    try:
+        positions = [chess.parse_square(square) for square in squares]
+    except ValueError as error:
+        raise HTTPException(422, "让子格格式无效。") from error
+    pieces = [board.piece_at(square) for square in positions]
+    if any(piece is None or piece.piece_type == chess.KING for piece in pieces):
+        raise HTTPException(422, "请选择开局时存在的非王棋子。")
+    if len(set(positions)) != len(positions) or len({piece.color for piece in pieces}) != 1:
+        raise HTTPException(422, "请选择同一方的不同棋子。")
+    for square in positions:
+        board.remove_piece_at(square)
+    board.castling_rights = board.clean_castling_rights()
+
+
 @app.post("/api/rooms", status_code=201)
 async def create_room(body: NewRoom, request: Incoming):
     token = client(request)
@@ -313,6 +331,10 @@ async def create_room(body: NewRoom, request: Incoming):
         board = chess.Board(body.fen.strip() or chess.STARTING_FEN)
     except ValueError as error:
         raise HTTPException(422, "FEN 格式无效。") from error
+    if body.handicap:
+        if body.fen.strip():
+            raise HTTPException(422, "让子开局以标准棋局为起点，请清空自定义 FEN。")
+        apply_handicap(board, body.handicap)
     status = board.status()
     invalid = (
         (chess.STATUS_NO_WHITE_KING | chess.STATUS_NO_BLACK_KING | chess.STATUS_TOO_MANY_KINGS, "双方各需要恰好一个王。"),
@@ -336,7 +358,7 @@ async def create_room(body: NewRoom, request: Incoming):
                 break
         room = {
             "code": code, "fen": board.fen(), "minutes": body.minutes,
-            "increment": body.increment if body.minutes else 0, "messages": [],
+            "increment": body.increment if body.minutes else 0, "messages": [], "handicap": sorted(body.handicap),
             "players": {color: {"name": nickname(body.name), "token": token}, other(color): None},
         }
         room["game"] = new_game(room)
@@ -382,7 +404,9 @@ def play_move(room, board, role, uci, now):
     game["clock_history"].append(game["clock"])
     if room["minutes"]:
         clock[role] += room["increment"] * 1000
-    game.update(clock=clock, started=now, proposal=None)
+    game.update(clock=clock, started=now)
+    if game["proposal"] and game["proposal"]["kind"] != "swap":
+        game["proposal"] = None
     game["moves"].append(move.uci())
     board.push(move)
     maybe_finish(board, game)
@@ -410,11 +434,13 @@ def apply_action(room, board, role, body, now):
         game["clock"] = live_clock(room, board, now)
         finish(game, "1/2-1/2", "draw_claim")
     elif action == "propose" and body.kind in PROPOSALS:
-        allowed = (active and body.kind == "draw" or active and body.kind == "undo" and game["moves"]
+        allowed = (active and body.kind in {"draw", "swap"} or active and body.kind == "undo" and game["moves"]
                    or game["finished"] and body.kind == "rematch")
         if not allowed or game["proposal"]:
             raise HTTPException(409, "当前无法发起该请求。")
         game["proposal"] = {"kind": body.kind, "by": role}
+    elif action == "withdraw" and active and game["proposal"] == {"kind": "swap", "by": role}:
+        game["proposal"] = None
     elif action == "answer" and game["proposal"] and game["proposal"]["by"] != role:
         kind = game["proposal"]["kind"]
         game["proposal"] = None
@@ -426,6 +452,10 @@ def apply_action(room, board, role, body, now):
             game["clock"] = game["clock_history"].pop()
             game["started"] = now
             board.pop()
+        elif body.accepted and kind == "swap":
+            game["clock"] = live_clock(room, board, now)
+            game["started"] = now
+            room["players"] = {"w": room["players"]["b"], "b": room["players"]["w"]}
         elif body.accepted and kind == "rematch":
             room["players"] = {"w": room["players"]["b"], "b": room["players"]["w"]}
             room["game"] = new_game(room, start=True)
@@ -547,7 +577,7 @@ async def history(request: Incoming):
     games = [(unpack(row["data"]), "w" if row["white"] == token else "b") for row in rows]
     return [{"id": g["id"], "code": g["code"], "finished": g["finished"], "names": g["names"],
              "result": g["result"], "reason": REASONS.get(g["reason"]), "side": side,
-             "fen": g["fen"], "moves": g["moves"], "pgn": pgn_for(g)} for g, side in games]
+             "fen": g["fen"], "moves": g["moves"], "handicap": g.get("handicap", []), "pgn": pgn_for(g)} for g, side in games]
 
 
 def call_explainer(fen, pv, score):

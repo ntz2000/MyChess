@@ -1,9 +1,12 @@
-export const motionTimes = { off: 0, fast: 100, normal: 180, slow: 300 };
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const easing = "cubic-bezier(.18,.76,.32,1)";
+export const motionTimes = { off: 0, fast: 120, normal: 220, slow: 300 };
+export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const easing = "cubic-bezier(.24,.42,.38,1)";
 
-export function motionDuration(speed) {
-  return document.hidden || reducedMotion.matches ? 0 : (motionTimes[speed] ?? motionTimes.normal);
+const settleEasing = "cubic-bezier(.21,.73,.31,1)";
+const transform = (x = 0, y = 0, scale = 1) => "translate3d(" + x + "px," + y + "px,0) scale(" + scale + ")";
+
+export function motionDuration(speed, followSystem = true) {
+  return document.hidden || followSystem && reducedMotion.matches ? 0 : (motionTimes[speed] ?? motionTimes.normal);
 }
 
 export class BoardMotion {
@@ -11,6 +14,7 @@ export class BoardMotion {
   squares = [];
   frame = null;
   drag = null;
+  followSystem = true;
 
   constructor(board) {
     this.board = board;
@@ -21,8 +25,13 @@ export class BoardMotion {
     this.guide.setAttribute("viewBox", "0 0 8 8");
     this.guide.setAttribute("aria-hidden", "true");
     this.guide.classList.add("board-guide");
-    document.addEventListener("visibilitychange", () => { if (document.hidden) this.finish(); });
-    reducedMotion.addEventListener("change", () => { if (reducedMotion.matches) this.finish(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        this.finish();
+        this.cancelDrag(0);
+      }
+    });
+    reducedMotion.addEventListener("change", () => { if (this.followSystem && reducedMotion.matches) this.finish(); });
   }
 
   mount(squares) {
@@ -32,6 +41,8 @@ export class BoardMotion {
     this.nodes.clear();
     this.layer.replaceChildren();
     this.frame = null;
+    this.lastGuide = null;
+    this.guide.replaceChildren();
     this.board.append(this.layer, this.guide);
   }
 
@@ -57,12 +68,14 @@ export class BoardMotion {
     return node;
   }
 
-  setPiece(node, piece, delay) {
+  setPiece(node, piece, movement) {
     const key = piece.color + piece.type;
-    clearTimeout(node.changePiece);
+    const source = "/static/pieces/" + key + ".svg";
     node.dataset.piece = key;
-    const apply = () => { node.src = "/static/pieces/" + key + ".svg"; };
-    if (delay) node.changePiece = setTimeout(apply, delay);
+    const apply = () => {
+      if (node.dataset.piece === key && node.getAttribute("src") !== source) node.src = source;
+    };
+    if (movement) movement.finished.then(apply, apply);
     else apply();
   }
 
@@ -71,7 +84,7 @@ export class BoardMotion {
     return node.animate(keyframes, { duration, easing, ...options });
   }
 
-  transition(move, backwards, duration) {
+  transition(move, backwards, duration, bounds, settling = false) {
     const capturedSquare = move.flags.includes("e") ? move.to[0] + move.from[1] : move.to;
     if (move.captured && !backwards) {
       const captured = this.nodes.get(capturedSquare);
@@ -79,7 +92,7 @@ export class BoardMotion {
       if (captured) {
         this.setPiece(captured, { color: move.color === "w" ? "b" : "w", type: move.captured }, 0);
         captured.classList.add("vanishing");
-        const fade = this.animate(captured, [{ opacity: 1 }, { opacity: 0 }], duration * .65);
+        const fade = this.animate(captured, [{ opacity: 1 }, { opacity: 0 }], duration * .67, { fill: "forwards" });
         if (fade) fade.onfinish = fade.oncancel = () => captured.remove();
         else captured.remove();
       }
@@ -88,17 +101,24 @@ export class BoardMotion {
       if (backwards) [from, to] = [to, from];
       const node = this.nodes.get(from);
       if (!node) return;
-      const start = node.getBoundingClientRect();
+      const start = duration && node.getBoundingClientRect();
       node.getAnimations().forEach(animation => animation.cancel());
       node.classList.remove("dragging");
       node.style.transform = "";
       this.position(node, to);
-      const end = node.getBoundingClientRect();
-      const offset = "translate(" + (start.left - end.left) + "px," + (start.top - end.top) + "px)";
-      this.animate(node, [{ transform: offset, zIndex: 3 }, { transform: "none", zIndex: 3 }], duration);
+      const index = this.squares.indexOf(to);
+      const width = bounds.width / 8;
+      const height = bounds.height / 8;
+      const offset = start && transform(
+        start.left + start.width / 2 - bounds.left - (index % 8 + .5) * width,
+        start.top + start.height / 2 - bounds.top - (Math.floor(index / 8) + .5) * height,
+        start.width / width,
+      );
+      const movement = this.animate(node, [{ transform: offset, zIndex: 3 }, { transform: transform(), zIndex: 3 }],
+        duration, settling ? { easing: settleEasing } : {});
       this.nodes.delete(from);
       this.nodes.set(to, node);
-      this.setPiece(node, { color: move.color, type }, promotion && !backwards ? duration : 0);
+      this.setPiece(node, { color: move.color, type }, promotion && !backwards ? movement : null);
     };
     shift(move.from, move.to, backwards ? move.piece : move.promotion || move.piece, Boolean(move.promotion));
     if (/[kq]/.test(move.flags)) {
@@ -124,16 +144,17 @@ export class BoardMotion {
     this.frame.moves = record.slice(Math.max(0, ply - 2), ply);
     const adjacent = previous?.id === gameId && Math.abs(difference) === 1 &&
       move?.[backwards ? "after" : "before"] === previous.fen && move?.[backwards ? "before" : "after"] === fen;
-    const snap = this.drag?.released && move?.from === this.drag.square;
+    const snap = !backwards && this.drag?.released && move?.from === this.drag.square;
     const undoTwo = difference === -2 && previous?.id === gameId && previous.moves.length === 2 &&
       previous.moves[1].after === previous.fen && previous.moves[0].before === fen;
     if (adjacent || undoTwo) {
+      const bounds = this.layer.getBoundingClientRect();
       if (snap) this.drag = null;
-      else this.cancelDrag(false);
+      else this.cancelDrag(0);
       if (undoTwo) {
-        for (const undo of [...previous.moves].reverse()) this.transition(undo, true, duration);
+        for (const undo of [...previous.moves].reverse()) this.transition(undo, true, duration, bounds);
       } else {
-        this.transition(move, backwards, snap ? Math.min(duration, 110) : duration);
+        this.transition(move, backwards, snap ? Math.min(duration, 155) : duration, bounds, snap);
       }
     } else {
       this.cancelDrag(false);
@@ -152,6 +173,8 @@ export class BoardMotion {
   }
 
   arrow(move) {
+    if (move === this.lastGuide) return;
+    this.lastGuide = move;
     const at = square => {
       const index = this.squares.indexOf(square);
       return [index % 8 + .5, Math.floor(index / 8) + .5];
@@ -179,30 +202,44 @@ export class BoardMotion {
     this.guide.append(arrow);
   }
 
-  beginDrag(square, x, y) {
+  beginDrag(square, x, y, lift) {
     const node = this.nodes.get(square);
     if (!node) return;
     const start = node.getBoundingClientRect();
     node.getAnimations().forEach(animation => animation.cancel());
     const end = node.getBoundingClientRect();
-    this.drag = { square, node, x, y, dx: start.left - end.left, dy: start.top - end.top };
+    this.drag = { square, node, x, y, scale: lift ? 1.08 : 1, frame: 0,
+      dx: start.left + start.width / 2 - end.left - end.width / 2,
+      dy: start.top + start.height / 2 - end.top - end.height / 2 };
     node.classList.add("dragging");
-    this.moveDrag(x, y);
+    this.moveDrag(x, y, true);
   }
 
-  moveDrag(x, y) {
-    if (!this.drag) return;
+  moveDrag(x, y, flush = false) {
     const drag = this.drag;
-    drag.node.style.transform = "translate(" + (drag.dx + x - drag.x) + "px," + (drag.dy + y - drag.y) + "px)";
+    if (!drag) return;
+    drag.offset = transform(drag.dx + x - drag.x, drag.dy + y - drag.y, drag.scale);
+    if (flush) {
+      cancelAnimationFrame(drag.frame);
+      drag.frame = 0;
+      drag.node.style.transform = drag.offset;
+    } else if (!drag.frame) {
+      drag.frame = requestAnimationFrame(() => {
+        drag.frame = 0;
+        drag.node.style.transform = drag.offset;
+      });
+    }
   }
 
   cancelDrag(duration) {
     if (!this.drag) return;
-    const { node } = this.drag;
+    const { node, frame } = this.drag;
+    cancelAnimationFrame(frame);
     const from = node.style.transform;
     this.drag = null;
     node.classList.remove("dragging");
     node.style.transform = "";
-    this.animate(node, [{ transform: from, zIndex: 3 }, { transform: "none", zIndex: 3 }], duration);
+    this.animate(node, [{ transform: from, zIndex: 3 }, { transform: transform(), zIndex: 3 }],
+      duration, { easing: settleEasing });
   }
 }

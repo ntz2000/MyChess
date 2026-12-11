@@ -2,18 +2,21 @@ import { Chess } from "./vendor/chess.js";
 import { Engine } from "./engine.js";
 import { Training, legacyPuzzles } from "./training.js";
 import { Editor, validFen } from "./editor.js";
-import { BoardMotion, motionDuration } from "./board-motion.js";
+import { BoardMotion, motionDuration, reducedMotion } from "./board-motion.js";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
-const initial = new Chess().fen();
+const startingBoard = new Chess();
+const initial = startingBoard.fen();
+const handicapPanels = new Map();
 const pieceImage = (color, type, className = "piece") =>
   '<img class="' + className + '" src="/static/pieces/' + color + type + '.svg" alt="" draggable="false">';
 const pieceName = { k: "王", q: "后", r: "车", b: "象", n: "马", p: "兵" };
 const colors = { w: "白方", b: "黑方" };
 const opponent = side => side === "w" ? "b" : "w";
 const resultFor = side => side === "w" ? "1-0" : "0-1";
-const offerNames = { undo: "悔棋", draw: "和棋", rematch: "交换颜色再战" };
+const localPlayers = { w: "玩家一", b: "玩家二" };
+const offerNames = { undo: "悔棋", draw: "和棋", swap: "交换黑白", rematch: "交换颜色再战" };
 const roomCode = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/;
 
 
@@ -49,7 +52,9 @@ let pointer = null;
 let suppressClick = false;
 let speed = get("motion", "normal");
 const boardMotion = new BoardMotion($("#board"));
-const dragReturn = () => boardMotion.cancelDrag(Math.min(135, motionDuration(speed)));
+boardMotion.followSystem = get("motion-follow-system", true);
+const animationDuration = () => motionDuration(speed, boardMotion.followSystem);
+const dragReturn = () => boardMotion.cancelDrag(Math.min(170, animationDuration()));
 let replay = null;
 let turnBoard = new Chess();
 let positions = [turnBoard.fen()];
@@ -293,7 +298,10 @@ function updateBoard() {
 }
 
 function viewPly() { return Math.min(replay ?? record.length, record.length); }
-function displayBoard() { return mode === "editor" ? editor : replay === null ? turnBoard : new Chess(positions[viewPly()]); }
+function displayBoard() {
+  if (mode === "editor") return editor;
+  return handicapPanels.get(mode)?.preview || (replay === null ? turnBoard : new Chess(positions[viewPly()]));
+}
 
 function canMove() {
   if (pendingMove || replay !== null) return false;
@@ -324,26 +332,28 @@ function drawBoard() {
   const last = record[viewPly() - 1];
   const chosen = mode === "editor" ? editor.source : selected;
   const legal = selected && canMove() ? board.moves({ square: selected, verbose: true }) : [];
-  const targets = new Set(legal.map(move => move.to));
+  const targets = new Map(legal.map(move => [move.to, Boolean(move.captured)]));
   const checked = board.isCheck() ? board.findPiece({ color: board.turn(), type: "k" })[0] : null;
   const moving = canMove();
+  boardMotion.draw(board, getGame()?.id ?? mode, viewPly(), record, animationDuration());
   boardOrder.forEach((square, index) => {
     const button = $("#board").children[index];
     const piece = board.get(square);
     const dark = (square.charCodeAt(0) - 97 + Number(square[1])) % 2 === 1;
     const target = targets.has(square);
-    button.className = ["square", dark ? "dark" : "light", square === checked ? "check" : "",
+    const style = ["square", dark ? "dark" : "light", square === checked ? "check" : "",
       square === last?.from || square === last?.to ? "last" : "", square === chosen ? "pick" : "",
-      target ? "target" : "", target && legal.some(move => move.to === square && move.captured) ? "capture" : "",
+      target ? "target" : "", targets.get(square) ? "capture" : "",
+      piece && (mode === "editor" || moving && piece.color === board.turn()) ? "movable" : "",
     ].filter(Boolean).join(" ");
-    button.classList.toggle("movable", Boolean(piece && (mode === "editor" || moving && piece.color === board.turn())));
-    button.setAttribute("aria-label", square + (piece ? " " + colors[piece.color] + pieceName[piece.type] : " 空格") +
-      (target ? "，可落子" : ""));
-    button.setAttribute("aria-pressed", square === chosen);
+    if (button.className !== style) button.className = style;
+    const label = square + (piece ? " " + colors[piece.color] + pieceName[piece.type] : " 空格") + (target ? "，可落子" : "");
+    const pressed = String(square === chosen);
+    if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
+    if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
     html(button, (index % 8 === 7 ? '<span class="coord rank" aria-hidden="true">' + square[1] + "</span>" : "") +
       (index >= 56 ? '<span class="coord file" aria-hidden="true">' + square[0] + "</span>" : ""));
   });
-  boardMotion.draw(board, getGame()?.id ?? mode, viewPly(), record, motionDuration(speed));
   boardMotion.arrow(mode === "drill" ? training.current?.arrow : null);
 }
 
@@ -462,20 +472,27 @@ function renderRoom() {
     : isRoom ? [state.minutes ? state.minutes + " 分钟" + (state.increment ? " + " + state.increment + " 秒" : "") : "不限时",
       role ? "你执" + colors[role] : "观战中", state.spectators ? state.spectators + " 人观战" : ""].filter(Boolean).join(" · ")
     : localGame?.goal || "不限时";
+  const handicap = game.handicap || [];
+  visible($("#room-handicap"), handicap.length > 0);
+  if (handicap.length) {
+    const items = handicap.map(square => pieceName[startingBoard.get(square).type] + "（" + square + "）");
+    $("#room-handicap").textContent = colors[startingBoard.get(handicap[0]).color] + "让" + items.join("、");
+  }
   visible($("#invite"), isRoom);
   if (isRoom) $("#room-code").textContent = state.code;
   visible($("#take-seat"), isRoom && !role && state.can_join && !watch);
   const actions = [];
   if (role && chessActive) {
     actions.push(button("undo", "悔棋", { disabled: !record.length || Boolean(game.proposal) }),
-      button("draw", "提和", { disabled: Boolean(game.proposal) }), button("resign", "认输", { className: "danger" }));
+      button("draw", "提和", { disabled: Boolean(game.proposal) }),
+      button("swap", "交换黑白", { disabled: Boolean(game.proposal) }), button("resign", "认输", { className: "danger" }));
     if (game.claimable) actions.push(button("claim", "申诉和棋"));
   }
   if (role && ended) actions.push(button("rematch", "再战一局", { disabled: Boolean(game.proposal) }));
   if (isLocal) {
     if (!ended) actions.push(button("local-undo", "悔棋", { disabled: !record.length }),
       button("local-resign", "认输", { className: "danger" }));
-    if (!ended && localGame.mode === "human") actions.push(button("local-draw", "和棋"));
+    if (!ended && localGame.mode === "human") actions.push(button("local-draw", "和棋"), button("local-swap", "交换黑白"));
     if (!ended && localGame.engineFailed) actions.push(button("retry-engine", "重试电脑"));
     actions.push(button("local-restart", ended ? "再来一局" : "重开练习"));
   }
@@ -486,7 +503,8 @@ function renderRoom() {
     const label = offerNames[proposal.kind];
     html($("#proposal"), role && proposal.by !== role ?
       "对方请求" + label + button("accept", "同意") + button("decline", "拒绝")
-      : esc((role ? "已请求" : colors[proposal.by] + "请求") + label));
+      : esc((role ? "已请求" : colors[proposal.by] + "请求") + label) +
+        (role === proposal.by && proposal.kind === "swap" ? button("withdraw", "撤回") : ""));
   }
   visible($('[data-tab="chat"]'), isRoom);
   if (!isRoom && tab === "chat") tab = "moves";
@@ -545,7 +563,7 @@ function render() {
   visible($("#training"), mode === "training");
   visible($("#training-drill"), mode === "drill");
   visible($("#room"), Boolean(game) && mode !== "drill");
-  if (mode === "drill" && game) training.render(turnBoard, game);
+  if (mode === "drill" && game) training.render(turnBoard, game, Boolean(undoCount(game)));
   $(".layout").dataset.screen = mode;
   visible($("#resume-local"), Boolean(get("local")));
   visible($("#resume-online"), Boolean(get("lastRoom")));
@@ -559,7 +577,7 @@ function render() {
   playerRows();
   if (game && mode !== "drill") renderRoom();
   if (mode === "history") renderHistory();
-  $("#board-status").textContent = mode === "editor" ? colors[editor.data.turn] + "先走" : !game ? "标准开局" : replay !== null ?
+  $("#board-status").textContent = mode === "editor" ? colors[editor.data.turn] + "先走" : !game ? (handicapPanels.get(mode)?.preview ? "让子开局" : "标准开局") : replay !== null ?
     "复盘 · " + (viewPly() === 0 ? "起始局面" : record[viewPly() - 1].san) : game.finished ? resultTitle(game.result) :
     state && !game.active ? "等棋友入座后开局" : localGame?.thinking ? (mode === "drill" && training.current.item.type === "mate" ? "对方应手中…" : "电脑思考中…") :
     colors[turnBoard.turn()] + "走棋" + (turnBoard.isCheck() ? " · 将军" : "");
@@ -595,10 +613,10 @@ function newLocal(settings) {
   const side = ["human", "analysis"].includes(settings.mode) ? null : settings.side === "random" ?
     (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? "w" : "b")
     : puzzle ? new Chess(fen).turn() : settings.side;
-  const names = side ? { [side]: get("name", "") || "棋手", [opponent(side)]: "Stockfish" } : colors;
+  const names = side ? { [side]: get("name", "") || "棋手", [opponent(side)]: "Stockfish" } : settings.mode === "human" ? { ...localPlayers } : colors;
   localGame = {
     id: "local-" + Date.now() + "-" + crypto.getRandomValues(new Uint32Array(1))[0],
-    mode: settings.mode, fen, side, level: settings.mode === "puzzle" ? 20 : Number(settings.level),
+    mode: settings.mode, fen, side, handicap: settings.handicap || [], level: settings.mode === "puzzle" ? 20 : Number(settings.level),
     goal: puzzle?.goal, limit: puzzle?.moves, names, moves: [], result: "*", finished: null,
     settings, reason: null,
   };
@@ -615,7 +633,7 @@ function resumeLocal() {
   if (!saved) return;
   navigate("playing");
   localGame = saved;
-  resetView(localGame.side || "w");
+  resetView(localGame.orientation || localGame.side || localGame.settings?.orientation || "w");
   updateBoard();
   render();
   queueEngine();
@@ -677,7 +695,7 @@ async function queueEngine() {
         if (localGame !== current || run !== playingRun || current.finished) return;
         current.thinking = false;
         commitLocal(move);
-      }, motionDuration(speed) + 65);
+      }, animationDuration() + 65);
       return;
     }
     const result = await playingEngine.search(turnBoard.fen(), {
@@ -699,13 +717,22 @@ async function queueEngine() {
   }
 }
 
+function undoCount(game) {
+  if (!game?.moves.length || game.finished) return 0;
+  const count = game.side && record.at(-1)?.color !== game.side ? 2 : 1;
+  if (game.mode === "drill" && record.at(-count)?.color !== game.side) return 0;
+  return Math.min(count, game.moves.length);
+}
+
 function undoLocal() {
   const game = localGame;
-  if (!game?.moves.length || game.finished) return;
+  const count = undoCount(game);
+  if (!count) return;
   game.thinking = false;
+  playingRun++;
+  clearTimeout(defenseTimer);
   playingEngine.cancel();
-  const count = game.side && turnBoard.turn() === game.side ? 2 : 1;
-  game.moves.splice(Math.max(0, game.moves.length - count), count);
+  game.moves.splice(-count, count);
   analysisRun += 1;
   analyzing = false;
   reviewEngine.cancel();
@@ -715,7 +742,10 @@ function undoLocal() {
   game.engineFailed = false;
   selected = null;
   replay = null;
+  promotionContext = null;
+  if ($("#promotion").open) $("#promotion").close();
   updateBoard();
+  if (mode === "drill") training.rewound(game);
   persistLocal();
   render();
   queueEngine();
@@ -915,6 +945,66 @@ function lockForm(form, operation) {
   Promise.resolve().then(operation).catch(report).finally(() => { button.disabled = false; });
 }
 
+function setupHandicap(screen, selector) {
+  const form = $(selector);
+  const slot = form.querySelector("[data-handicap-panel]");
+  slot.append($("#handicap-controls").content.cloneNode(true));
+  const sidePicker = slot.querySelector("[data-handicap-side]");
+  const picks = slot.querySelector("[data-handicap-picks]");
+  const label = slot.querySelector("[data-handicap-label]");
+  const clear = slot.querySelector("[data-handicap-clear]");
+  const removed = new Set();
+  const panel = { removed, preview: null };
+  handicapPanels.set(screen, panel);
+
+  function refresh() {
+    label.textContent = removed.size ? "让子开局 · " + removed.size + " 枚" : "让子开局";
+    clear.disabled = !removed.size;
+    panel.preview = removed.size && !form.elements.fen.value.trim() ? new Chess() : null;
+    if (panel.preview) for (const square of removed) panel.preview.remove(square);
+    for (const button of picks.children) button.setAttribute("aria-pressed", removed.has(button.dataset.handicapSquare));
+    if (mode === screen) render();
+  }
+
+  function showSide() {
+    const side = sidePicker.value;
+    const ranks = side === "w" ? [1, 2] : [8, 7];
+    html(picks, ranks.flatMap(rank => [..."abcdefgh"].map(file => {
+      const square = file + rank;
+      const { type } = startingBoard.get(square);
+      const description = square + " " + colors[side] + pieceName[type];
+      return '<button type="button" data-handicap-square="' + square + '" title="' + description + '" aria-label="' +
+        description + '"' + (type === "k" ? " disabled" : "") + ">" + pieceImage(side, type) + "</button>";
+    })).join(""));
+    removed.clear();
+    refresh();
+  }
+
+  sidePicker.onchange = showSide;
+  picks.onclick = event => {
+    const square = event.target.closest("[data-handicap-square]")?.dataset.handicapSquare;
+    if (!square || startingBoard.get(square).type === "k") return;
+    if (removed.has(square)) removed.delete(square);
+    else removed.add(square);
+    refresh();
+  };
+  clear.onclick = () => {
+    removed.clear();
+    refresh();
+  };
+  form.elements.fen.addEventListener("input", refresh);
+  showSide();
+}
+
+function getHandicap(screen, fen) {
+  const handicap = [...handicapPanels.get(screen).removed].sort();
+  if (fen && handicap.length) throw new Error("让子开局以标准棋局为起点。请清空自定义 FEN 或恢复全部棋子。");
+  return handicap;
+}
+
+setupHandicap("online", "#create");
+setupHandicap("local", "#local-form");
+
 $("#create [name=time]").onchange = event => visible($("#clock-fields"), event.target.value === "custom");
 $("#create").onsubmit = event => {
   event.preventDefault();
@@ -923,10 +1013,12 @@ $("#create").onsubmit = event => {
     const fields = Object.fromEntries(new FormData(form));
     const custom = fields.time === "custom";
     const name = fields.name.trim();
+    const fen = fields.fen.trim();
+    const handicap = getHandicap("online", fen);
     put("name", name);
     $("#take-seat [name=name]").value = name;
     const incoming = await api("/rooms", { body: {
-      name, color: fields.color, fen: fields.fen.trim(),
+      name, color: fields.color, fen, handicap,
       minutes: Number(custom ? fields.minutes : fields.time), increment: custom ? Number(fields.increment) : 0,
     } });
     await openRoom(incoming.code, false, incoming);
@@ -959,7 +1051,9 @@ $("#local-form").onsubmit = event => {
   event.preventDefault();
   try {
     const settings = Object.fromEntries(new FormData(event.currentTarget));
-    if (settings.mode !== "puzzle") settings.fen = validFen(settings.fen.trim());
+    const fen = settings.fen.trim();
+    settings.handicap = getHandicap("local", fen);
+    settings.fen = validFen(handicapPanels.get("local").preview?.fen() || fen);
     newLocal(settings);
   } catch (error) { report(error); }
 };
@@ -1002,6 +1096,8 @@ $("#settings-open").onclick = $("#palette").onclick = () => {
   $("#board-theme").value = document.documentElement.dataset.palette;
   $("#sound-setting").checked = soundEnabled;
   $("#motion-setting").value = speed;
+  $("#motion-follow-system").checked = boardMotion.followSystem;
+  updateMotionNote();
   $("#preferences").showModal();
 };
 $("#appearance").onchange = event => setTheme(event.target.value);
@@ -1009,10 +1105,21 @@ $("#board-theme").onchange = event => {
   document.documentElement.dataset.palette = event.target.value;
   put("palette", event.target.value);
 };
+function updateMotionNote() {
+  $("#motion-note").hidden = speed === "off" || !(boardMotion.followSystem && reducedMotion.matches);
+}
+reducedMotion.addEventListener("change", updateMotionNote);
 $("#motion-setting").onchange = event => {
   speed = event.target.value;
   put("motion", speed);
-  if (!motionDuration(speed)) boardMotion.finish();
+  updateMotionNote();
+  if (!animationDuration()) boardMotion.finish();
+};
+$("#motion-follow-system").onchange = event => {
+  boardMotion.followSystem = event.target.checked;
+  put("motion-follow-system", boardMotion.followSystem);
+  updateMotionNote();
+  if (!animationDuration()) boardMotion.finish();
 };
 $("#sound-setting").onchange = event => {
   soundEnabled = event.target.checked;
@@ -1071,7 +1178,7 @@ boardEl.onpointermove = event => {
   if (!pointer.started && Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 5) {
     pointer.started = true;
     selected = pointer.square;
-    boardMotion.beginDrag(pointer.square, pointer.x, pointer.y);
+    boardMotion.beginDrag(pointer.square, pointer.x, pointer.y, animationDuration() > 0);
     drawBoard();
   }
   if (pointer.started) boardMotion.moveDrag(event.clientX, event.clientY);
@@ -1091,6 +1198,7 @@ boardEl.onpointerup = event => {
     return;
   }
   if (!to || from === to || !canMove() || !boardMotion.drag) { dragReturn(); return; }
+  boardMotion.moveDrag(event.clientX, event.clientY, true);
   boardMotion.drag.released = true;
   requestMove(from, to);
 };
@@ -1121,6 +1229,16 @@ $("#room").onclick = event => {
   else if (action === "accept" || action === "decline") send("answer", { accepted: action === "accept" });
   else if (action === "resign" && confirm("确定认输吗？")) send("resign");
   else if (action === "claim") send("claim");
+  else if (action === "withdraw") send("withdraw");
+  else if (action === "local-swap" && confirm("请双方棋手确认交换黑白。确认后继续当前对局。")) {
+    const names = localGame.names;
+    localGame.names = { w: names.b === colors.b ? localPlayers.b : names.b,
+      b: names.w === colors.w ? localPlayers.w : names.w };
+    localGame.orientation = orientation = opponent(orientation);
+    selected = null;
+    persistLocal();
+    render();
+  }
   else if (action === "local-undo") undoLocal();
   else if (action === "retry-engine") queueEngine();
   else if (action === "local-restart" && (localGame.finished || !record.length || confirm("重新开始这一局？"))) {
@@ -1281,6 +1399,7 @@ training = new Training({
   },
 });
 $("#drill-retry").onclick = queueEngine;
+$("#drill-undo").onclick = undoLocal;
 $("#training-method").onchange = event => visible($("#training-limit-label"), event.target.value === "challenge");
 
 const params = new URLSearchParams(location.search);

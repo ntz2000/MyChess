@@ -226,6 +226,49 @@ class ChessTests(unittest.TestCase):
         self.assertEqual(ended["game"]["reason"], "resign")
 
 
+    def test_handicap_and_swap_preserve_running_game(self):
+        room = self.open(minutes=2, increment=3, handicap=["h1", "d1"])
+        start = chess.Board(room["game"]["fen"])
+        self.assertEqual(room["game"]["handicap"], ["d1", "h1"])
+        self.assertIsNone(start.piece_at(chess.H1))
+        self.assertIsNone(start.piece_at(chess.D1))
+        self.assertFalse(start.has_kingside_castling_rights(chess.WHITE))
+        self.assertTrue(start.has_queenside_castling_rights(chess.WHITE))
+        state = self.join(room)
+        state = self.act(state, self.white, "propose", kind="swap")
+        self.assertEqual(state["role"], "w")
+        self.act(state, self.white, "answer", status=409, accepted=True)
+        self.act(state, self.watcher, "answer", status=403, accepted=True)
+        state = self.act(state, self.black, "answer", accepted=False)
+        self.assertEqual(state["role"], "b")
+
+        state = self.act(state, self.white, "propose", kind="swap")
+        state = self.act(state, self.white, "withdraw")
+        self.assertIsNone(state["game"]["proposal"])
+        state = self.act(state, self.white, "propose", kind="swap")
+        state = self.act(state, self.white, "move", uci="d2d4")
+        self.assertEqual(state["game"]["proposal"]["kind"], "swap")
+        accepted = self.act(state, self.black, "answer", accepted=True)
+        self.assertEqual(accepted["role"], "w")
+        self.assertEqual(accepted["names"], {"w": "黑棋", "b": "白棋"})
+        self.assertEqual(accepted["game"]["id"], state["game"]["id"])
+        self.assertEqual(accepted["game"]["moves"], ["d2d4"])
+        self.assertEqual(accepted["game"]["fen"], state["game"]["fen"])
+        self.assertEqual(accepted["game"]["turn"], "b")
+        self.assertEqual(accepted["game"]["clock"]["w"], state["game"]["clock"]["w"])
+        self.assertLessEqual(accepted["game"]["clock"]["b"], state["game"]["clock"]["b"])
+        self.act(accepted, self.black, "move", status=409, uci="d7d5")
+        state = self.act(accepted, self.white, "move", uci="d7d5")
+        self.assertEqual(state["game"]["moves"], ["d2d4", "d7d5"])
+        restored = self.req(f'/rooms/{room["code"]}', self.white)
+        self.assertEqual(restored["role"], "b")
+
+    def test_handicap_rejects_invalid_removals(self):
+        for squares in (["e1"], ["d4"], ["i1"], ["a1", "a1"], ["a1", "a8"]):
+            with self.subTest(squares=squares):
+                self.req("/rooms", body={"name": "棋友", "handicap": squares}, status=422)
+        self.req("/rooms", body={"name": "棋友", "fen": chess.STARTING_FEN, "handicap": ["a1"]}, status=422)
+
     def test_optional_explainer_with_compatible_api(self):
         requests = []
 
