@@ -1,4 +1,5 @@
 """End-to-end suite for the HTTP and WebSocket interfaces."""
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -17,7 +18,6 @@ from urllib.request import Request, urlopen
 
 import chess.pgn
 from io import StringIO
-from contextlib import closing
 from websockets.sync.client import connect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -181,6 +181,39 @@ class ChessTests(unittest.TestCase):
         mate = self.moves(self.join(self.open()), "f2f3", "e7e5", "g2g4", "d8h4")
         self.assertEqual(mate["game"]["reason"], "checkmate")
         self.assertEqual(mate["game"]["result"], "0-1")
+
+    def test_capture_stalemate_and_fifty_move_claim(self):
+        captured = self.moves(self.join(self.open()), "e2e4", "d7d5", "e4d5")
+        self.assertEqual(captured["game"]["moves"][-1], "e4d5")
+        self.assertFalse(captured["game"]["finished"])
+
+        stalemate = self.join(self.open(fen="7k/5K2/8/6Q1/8/8/8/8 w - - 0 1"))
+        stalemate = self.moves(stalemate, "g5g6")
+        self.assertEqual(stalemate["game"]["reason"], "stalemate")
+        self.assertEqual(stalemate["game"]["result"], "1/2-1/2")
+
+        rule = self.join(self.open(fen="7k/8/8/8/8/8/6R1/K7 w - - 99 70"))
+        rule = self.moves(rule, "a1a2")
+        self.assertTrue(self.req("/rooms/" + rule["code"], token=self.black)["game"]["claimable"])
+        ended = self.act(rule, self.black, "claim")
+        self.assertEqual(ended["game"]["reason"], "draw_claim")
+
+    def test_custom_room_invalid_position_and_independent_color(self):
+        options = {"name": "测试", "color": "w"}
+        for fen, text in [
+            ("8/8/8/8/8/8/8/7K w - - 0 1", "恰好一个王"),
+            ("4k3/8/8/8/8/8/8/4K3 w K - 0 1", "易位权"),
+            ("4k3/8/8/8/8/8/8/4K3 w - e6 0 1", "过路兵"),
+        ]:
+            error = self.req("/rooms", body={**options, "fen": fen}, status=422)
+            self.assertIn(text, error["detail"])
+        room = self.open(fen="7k/8/8/8/3q4/8/8/7K b - - 0 1")
+        self.assertEqual(room["role"], "w")
+        self.assertEqual(room["game"]["turn"], "b")
+        joined = self.join(room)
+        moved = self.act(joined, self.black, "move", uci="d4d3")
+        self.assertEqual(moved["game"]["moves"], ["d4d3"])
+        self.assertEqual(moved["game"]["turn"], "w")
 
     def test_draw_claim_and_resignation(self):
         threefold = self.join(self.open())

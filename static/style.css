@@ -222,3 +222,14 @@ button:enabled:not(.square):active{transform:translateY(1px)}
   dialog[open]{opacity:1;animation:none}
   @starting-style{dialog[open]{opacity:0}}
 }
+
+.editor-pieces button:nth-child(-n+12){background:var(--light)}
+.editor-pieces button:nth-child(-n+12)[aria-pressed=true]{outline:2px solid var(--good);outline-offset:1px;border-color:#30392d}
+.player-avatar:not(.white){background:#b7b9aa}
+.captured-piece{background:#c7c8b6;border-radius:4px}
+#editor-fen{display:block;width:100%;padding:8px 10px;margin-top:5px;resize:vertical;min-height:45px;overflow-wrap:anywhere;background:var(--field);border:1px solid var(--border);border-radius:8px;color:var(--ink);font:.83rem/1.4 ui-monospace,monospace}
+#editor-fen:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.layout:is([data-screen="home"],[data-screen="editor"]) .player{display:none}
+.layout[data-screen="home"] #board-status{visibility:hidden}
+.layout[data-screen="home"] .board-tools{justify-content:flex-end}

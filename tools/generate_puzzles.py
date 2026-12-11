@@ -65,7 +65,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path, help="Lichess data in CSV or CSV.ZST format")
     parser.add_argument("--out", type=Path, default=Path(FOLDER))
+    for depth, minimum in MIN_MATES.items():
+        parser.add_argument(f"--mate{depth}", type=int, default=minimum, help=f"Number of mate-in-{depth} puzzles")
     args = parser.parse_args()
+    targets = {depth: getattr(args, f"mate{depth}") for depth in MIN_MATES}
+    if any(targets[depth] < minimum for depth, minimum in MIN_MATES.items()):
+        parser.error("Puzzle counts must meet the minimum quotas.")
     seen = set()
     groups = defaultdict(list)
     balanced = Counter()
@@ -91,10 +96,10 @@ def main():
         inferred = inferred_tags(board.copy(stack=False), move_text[1:])
         labels = (tags & {"backRankMate", "smotheredMate", "pin", "deflection", "sacrifice", "arabianMate"}) | inferred
         extras = labels - represented
-        if len(groups[depth]) >= MIN_MATES[depth] and not extras:
+        if len(groups[depth]) >= targets[depth] and not extras:
             continue
         color = "w" if board.turn else "b"
-        if balanced[depth, color] >= MIN_MATES[depth] * .64 and not extras:
+        if balanced[depth, color] >= targets[depth] * .64 and not extras:
             continue
         key = canonical(board)
         if key in seen:
@@ -128,9 +133,9 @@ def main():
         })
         if len(groups[depth]) % 25 == 0 or extras:
             print(dict((d, len(groups[d])) for d in MIN_MATES), "new themes:", sorted(extras), flush=True)
-        if all(len(groups[d]) >= target for d, target in MIN_MATES.items()) and SPECIAL <= represented:
+        if all(len(groups[d]) >= target for d, target in targets.items()) and SPECIAL <= represented:
             break
-    for depth, minimum in MIN_MATES.items():
+    for depth, minimum in targets.items():
         if len(groups[depth]) < minimum:
             raise SystemExit(f"mate{depth}: need {minimum}, have {len(groups[depth])}")
         (args.out / f"mate{depth}.json").write_text(json.dumps(groups[depth], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

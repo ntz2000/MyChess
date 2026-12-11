@@ -25,10 +25,14 @@ function hash(text) {
   for (const character of text) code = Math.imul(code ^ character.codePointAt(0), 16777619);
   return code >>> 0;
 }
-const lineFrom = tree => Object.entries(tree).reduce((line, [move, children]) => {
-  const candidate = [move, ...lineFrom(children)];
-  return line.length >= candidate.length ? line : candidate;
-}, []);
+function lineFrom(tree, attacker = true) {
+  let line = [];
+  for (const [move, children] of Object.entries(tree)) {
+    const option = [move, ...lineFrom(children, !attacker)];
+    if (!line.length || (attacker ? option.length < line.length : option.length > line.length)) line = option;
+  }
+  return line;
+}
 const opposite = side => side === "w" ? "b" : "w";
 export const playUci = (board, uci) => board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 
@@ -222,7 +226,8 @@ export class Training {
     try {
       const metadata = await this.metadata();
       const favorites = this.host.get("training-favorites", []);
-      const candidates = category === "daily" ? await this.daily() : metadata.filter(item =>
+      const dayList = await this.daily().catch(error => { if (category === "daily") throw error; return []; });
+      const candidates = category === "daily" ? dayList : metadata.filter(item =>
         item.group === category || item.type === category || (category === "tactics" && item.type === "mate") ||
         (category === "favorites" && favorites.includes(item.id)) || (category === "errors" && this.records[item.id]?.wrong));
       if (loading !== this.loading) return;

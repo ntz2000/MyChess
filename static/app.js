@@ -58,7 +58,8 @@ let boardGameId;
 let boardOrder = [];
 let orientation = "w";
 let tab = "moves";
-let pendingMove = false;
+let pendingMove = null;
+let playingRun = 0;
 let promotionContext = null;
 let follow = false;
 let localGame = null;
@@ -127,13 +128,11 @@ function playSound(move) {
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f9faf5" : "#17201c";
-  $("#theme").textContent = theme === "light" ? "☾" : "☼";
+  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#faf9f4" : "#1d201e";
   put("theme", theme);
 }
 setTheme(get("theme", "dark"));
 document.documentElement.dataset.palette = get("palette", "warm");
-$("#sound").setAttribute("aria-pressed", soundEnabled);
 $("#create [name=name]").value = get("name", "");
 $("#take-seat [name=name]").value = get("name", "");
 
@@ -149,6 +148,7 @@ function stopShared() {
 
 function resetView(side = "w") {
   orientation = side;
+  pendingMove = null;
   boardMotion.frame = null;
   selected = null;
   replay = null;
@@ -261,15 +261,16 @@ setInterval(async () => {
 
 async function send(action, extra = {}) {
   const room = code;
+  const requestSession = session;
   if (!room || !state) return;
   try {
     const incoming = await api("/rooms/" + room + "/action", {
       body: { action, game: state.game.id, revision: state.game.revision, ...extra },
     });
-    if (code === room) setState(incoming);
+    if (code === room && session === requestSession) setState(incoming);
     return incoming;
   } catch (error) {
-    if (code === room) report(error);
+    if (code === room && session === requestSession) report(error);
   }
 }
 
@@ -356,7 +357,7 @@ function selectSquare(square) {
     return;
   } else {
     const friendly = turnBoard.get(square)?.color === turnBoard.turn();
-    if (mode === "drill" && selected && !friendly) training.feedback("这步不符合走棋规则。", false, localGame);
+    if (mode === "drill" && selected && !friendly) training.feedback("这步不符合走棋规则。", false);
     selected = friendly ? square : null;
   }
   drawBoard();
@@ -368,7 +369,7 @@ function requestMove(from, to) {
   if (!choices.length) {
     selected = null;
     dragReturn();
-    if (mode === "drill") training.feedback("这步不符合走棋规则。", false, localGame);
+    if (mode === "drill") training.feedback("这步不符合走棋规则。", false);
     else drawBoard();
     return;
   }
@@ -386,16 +387,18 @@ async function submitMove(uci) {
   if (!canMove()) return;
   selected = null;
   if (mode === "room") {
-    pendingMove = true;
+    const marker = {};
+    pendingMove = marker;
     drawBoard();
     await send("move", { uci });
-    pendingMove = false;
+    if (pendingMove !== marker) return;
+    pendingMove = null;
     dragReturn();
     drawBoard();
   } else {
     if (mode === "drill" && !training.accepted(uci, localGame)) {
       dragReturn();
-      training.feedback("这步合法，但对方有办法逃脱。再试一次。", true, localGame);
+      training.feedback("这步合法，但对方有办法逃脱。再试一次。", true);
       return;
     }
     if (mode === "drill" && training.current.item.type === "mate") training.current.feedback = "正确。";
@@ -454,7 +457,7 @@ function renderRoom() {
   const title = ended ? resultTitle(game.result) : isRoom ? (chessActive ? "对局进行中" : "等待棋友")
     : isLocal ? ({ human: "同屏双人", engine: "挑战电脑", puzzle: "残局练习", analysis: "自由分析" })[localGame.mode] : "棋谱回放";
   $("#room-title").textContent = title;
-  $("#room-meta").textContent = isRoom ? "ROOM " + state.code : isLocal ? "LOCAL GAME" : "GAME RECORD";
+  $("#room-meta").textContent = isRoom ? "好友联机" : isLocal ? "本地对弈" : "历史棋谱";
   $("#room-description").textContent = ended ? (game.reason_label || game.reason || "对局结束")
     : isRoom ? [state.minutes ? state.minutes + " 分钟" + (state.increment ? " + " + state.increment + " 秒" : "") : "不限时",
       role ? "你执" + colors[role] : "观战中", state.spectators ? state.spectators + " 人观战" : ""].filter(Boolean).join(" · ")
@@ -561,7 +564,7 @@ function render() {
     state && !game.active ? "等棋友入座后开局" : localGame?.thinking ? (mode === "drill" && training.current.item.type === "mate" ? "对方应手中…" : "电脑思考中…") :
     colors[turnBoard.turn()] + "走棋" + (turnBoard.isCheck() ? " · 将军" : "");
   $("#footer-status").textContent = mode === "room" ? (connected ? "联机已连接" : "连接中 · 自动重连") :
-    mode === "playing" ? "本机练习" : "双人联机与本机练习";
+    mode === "playing" ? "本机对弈" : "";
 }
 
 function setReplay(ply, manual = true) {
@@ -662,6 +665,7 @@ function enginePosition(ply) {
 async function queueEngine() {
   const current = localGame;
   if (!current || current.finished || current.thinking || !current.side || turnBoard.turn() === current.side) return;
+  const run = ++playingRun;
   current.thinking = true;
   current.engineFailed = false;
   render();
@@ -670,7 +674,7 @@ async function queueEngine() {
       const move = training.defense(current);
       if (!move) throw new Error("这道题缺少防守分支。");
       defenseTimer = setTimeout(() => {
-        if (localGame !== current || current.finished) return;
+        if (localGame !== current || run !== playingRun || current.finished) return;
         current.thinking = false;
         commitLocal(move);
       }, motionDuration(speed) + 65);
@@ -680,13 +684,13 @@ async function queueEngine() {
       level: current.level, ms: [140, 270, 450, 950][[0, 6, 12, 20].indexOf(current.level)] ?? 420,
       position: enginePosition(record.length),
     });
-    if (localGame !== current) return;
+    if (localGame !== current || run !== playingRun) return;
     const move = result.best;
     if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) throw new Error("电脑没有返回可用着法。");
     current.thinking = false;
     commitLocal(move);
   } catch (error) {
-    if (localGame === current && current.thinking) {
+    if (localGame === current && run === playingRun && current.thinking) {
       current.thinking = false;
       current.engineFailed = true;
       render();
@@ -1010,7 +1014,11 @@ $("#motion-setting").onchange = event => {
   put("motion", speed);
   if (!motionDuration(speed)) boardMotion.finish();
 };
-$("#sound-setting").onchange = () => $("#sound").click();
+$("#sound-setting").onchange = event => {
+  soundEnabled = event.target.checked;
+  put("sound", soundEnabled);
+  if (soundEnabled) playSound({});
+};
 $("#leave").onclick = () => navigate(mode === "playing" ? "local" : mode === "archive" ? "history" : "online");
 $("#resume-online").onclick = () => openRoom(get("lastRoom")).catch(report);
 $("#resume-local").onclick = resumeLocal;
@@ -1025,16 +1033,6 @@ $("#follow-review").onchange = event => {
   if (follow) setReplay(state.game.review, false);
 };
 $("#flip").onclick = () => { orientation = opponent(orientation); drawBoard(); playerRows(); };
-$("#theme").onclick = () => {
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-  if (tab === "review" && getGame()) renderAnalysis();
-};
-$("#sound").onclick = () => {
-  soundEnabled = !soundEnabled;
-  put("sound", soundEnabled);
-  $("#sound").setAttribute("aria-pressed", soundEnabled);
-  if (soundEnabled) playSound({});
-};
 $("#promotion").onclose = event => {
   const value = event.currentTarget.returnValue;
   if (value && promotionContext?.id === getGame()?.id && promotionContext?.count === record.length) {

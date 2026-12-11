@@ -1,0 +1,563 @@
+"""Chromium UI acceptance against a running local MyChess instance.
+
+Install the dev-only Playwright package and browser, then run:
+    python tests/browser_acceptance.py --url http://127.0.0.1:8765
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+from tempfile import TemporaryDirectory
+import socket
+import time
+
+import chess
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+SCREENSHOTS = ROOT / "output" / "playwright"
+sys.path.insert(0, str(ROOT / "tools"))
+from puzzle_rules import forced_tree
+
+WATCH_SOCKETS = """(() => {
+  window.chessSockets = [];
+  const Native = window.WebSocket;
+  window.WebSocket = class extends Native {
+    constructor(...args) { super(...args); window.chessSockets.push(this); }
+  };
+})()"""
+
+
+def screenshot(page, filename):
+    page.locator("#board:not([hidden])").evaluate("""async () => {
+      await document.fonts.ready;
+      await Promise.all(Array.from(document.images, image => image.decode()));
+    }""")
+    page.screenshot(path=SCREENSHOTS / filename, full_page=True, animations="disabled")
+
+
+def click_move(page, uci):
+    page.locator(f"[data-square={uci[:2]}]").click()
+    page.locator(f"[data-square={uci[2:4]}]").click()
+    if len(uci) > 4:
+        page.locator(f"#promotion button[value={uci[4]}]").click()
+
+
+def observe_piece(page, square, piece):
+    expect(page.locator(f"[data-piece-square={square}][data-piece={piece}]")).to_have_count(1)
+
+
+def drag(page, from_square, to_square):
+    def center(square):
+        box = page.locator(f"[data-square={square}]").bounding_box()
+        return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(*center(from_square))
+    page.mouse.down()
+    page.mouse.move(*center(to_square), steps=6)
+    page.mouse.up()
+
+
+def local(page, mode="human", fen=None, side="w"):
+    page.locator("#home").click()
+    page.locator(f"[data-local-mode={mode}]").click()
+    if fen:
+        page.locator("#local-form input[name=fen]").fill(fen)
+    else:
+        page.locator("#local-form input[name=fen]").clear()
+    if mode == "engine":
+        page.locator("#local-form select[name=side]").select_option(side)
+    page.locator("#local-form button[type=submit]").click()
+    expect(page.locator("#room")).to_be_visible()
+
+
+def measure_move(page, start, target):
+    y = page.evaluate("""async ([start, target]) => {
+      const node = document.querySelector('[data-piece-square=' + start + ']');
+      const coordinate = () => node.getBoundingClientRect().top;
+      const before = coordinate();
+      document.querySelector('[data-square=' + start + ']').click();
+      document.querySelector('[data-square=' + target + ']').click();
+      await new Promise(done => setTimeout(done, 55));
+      const during = coordinate();
+      await new Promise(done => setTimeout(done, 305));
+      return [before, during, coordinate(), node === document.querySelector('[data-piece-square=' + target + ']')];
+    }""", [start, target])
+    assert y[0] > y[1] > y[2] and y[3], y
+    print(f"Animation y coordinates: {y[:3]}; retained DOM node: {y[3]}")
+
+
+def online(browser, url, errors):
+    contexts = [browser.new_context(viewport={"width": 1920, "height": 1080}, service_workers="block")
+                for _ in range(3)]
+    pages = [context.new_page() for context in contexts]
+    w, b, watch = pages
+    for page in pages:
+        page.add_init_script(WATCH_SOCKETS)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+    w.goto(url)
+    w.locator(".nav [data-page=online]").click()
+    w.locator("#create input[name=name]").fill("白方测试")
+    w.locator("#create select[name=color]").select_option("w")
+    w.locator("#create button[type=submit]").click()
+    expect(w.locator("#room-title")).to_have_text("等待棋友")
+    room = w.url
+    b.goto(room)
+    b.locator("#take-seat input[name=name]").fill("黑方测试")
+    b.locator("#take-seat button").click()
+    expect(w.locator("#room-title")).to_have_text("对局进行中")
+    for page in (w, b):
+        expect(page.locator("#footer-status")).to_have_text("联机已连接")
+        expect(page.locator("#room-description")).to_contain_text("不限时")
+    watch.goto(room + "&watch=1")
+    expect(watch.locator("#room-description")).to_contain_text("观战中")
+    expect(watch.locator("#take-seat")).to_be_hidden()
+
+    b.evaluate("""() => {
+      window.opponentMotion = new Promise(resolve => {
+        const piece = document.querySelector('[data-piece-square=e2]');
+        const before = piece.getBoundingClientRect().top;
+        const watcher = new MutationObserver(async () => {
+          if (piece.dataset.pieceSquare !== 'e4') return;
+          watcher.disconnect();
+          await new Promise(done => setTimeout(done, 35));
+          const during = piece.getBoundingClientRect().top;
+          await new Promise(done => setTimeout(done, 215));
+          resolve([before, during, piece.getBoundingClientRect().top,
+            piece === document.querySelector('[data-piece-square=e4]')]);
+        });
+        watcher.observe(piece, { attributes: true, attributeFilter: ['data-piece-square'] });
+      });
+    }""")
+    click_move(w, "e2e4")
+    motion = b.evaluate("window.opponentMotion")
+    assert min(motion[0], motion[2]) < motion[1] < max(motion[0], motion[2]) and motion[3], motion
+    observe_piece(watch, "e4", "wp")
+    click_move(b, "d7d5")
+    observe_piece(w, "d5", "bp")
+    click_move(w, "e4d5")
+    observe_piece(b, "d5", "wp")
+    expect(w.locator("#near-player .captured-piece")).to_have_count(1)
+    screenshot(w, "02-online-desktop.png")
+
+    w.locator('[data-tab=chat]').click()
+    w.locator("#chat-form input").fill("这局走 d5")
+    w.locator("#chat-form button").click()
+    b.locator('[data-tab=chat]').click()
+    watch.locator('[data-tab=chat]').click()
+    for page in (b, watch):
+        expect(page.locator("#chat-log")).to_contain_text("这局走 d5")
+    b.evaluate("window.chessSockets.at(-1).close()")
+    expect(b.locator("#footer-status")).to_contain_text("自动重连")
+    expect(b.locator("#footer-status")).to_have_text("联机已连接", timeout=9000)
+    b.reload()
+    expect(b.locator("#room-description")).to_contain_text("你执黑方")
+    observe_piece(b, "d5", "wp")
+
+    w.locator('[data-action=undo]').click()
+    b.locator('[data-action=accept]').click()
+    observe_piece(w, "e4", "wp")
+    observe_piece(w, "d5", "bp")
+    w.locator('[data-action=draw]').click()
+    b.locator('[data-action=accept]').click()
+    expect(watch.locator("#room-title")).to_have_text("和棋")
+    w.locator('[data-tab=moves]').click()
+    w.locator('[data-replay=previous]').click()
+    observe_piece(w, "d7", "bp")
+    w.locator("#share-position").click()
+    b.locator('[data-tab=moves]').click()
+    b.locator("#follow-review").check()
+    observe_piece(b, "d7", "bp")
+    with w.expect_download() as pgn:
+        w.locator("#pgn").click()
+    assert pgn.value.suggested_filename.endswith(".pgn")
+    w.locator('[data-action=rematch]').click()
+    b.locator('[data-action=accept]').click()
+    expect(w.locator("#room-description")).to_contain_text("你执黑方")
+    expect(b.locator("#room-description")).to_contain_text("你执白方")
+    w.once("dialog", lambda dialog: dialog.accept())
+    w.locator('[data-action=resign]').click()
+    expect(b.locator("#room-title")).to_have_text("白方获胜")
+
+    w.locator(".nav [data-page=online]").click()
+    w.locator("#create select[name=time]").select_option("custom")
+    w.locator("#create input[name=minutes]").fill("2")
+    w.locator("#create input[name=increment]").fill("3")
+    w.locator("#create button[type=submit]").click()
+    expect(w.locator("#room-title")).to_have_text("等待棋友")
+    b.goto(w.url)
+    b.locator("#take-seat button").click()
+    expect(w.locator("#room-description")).to_contain_text("2 分钟 + 3 秒")
+    expect(w.locator("[data-clock=w]")).to_have_class("clock active")
+    click_move(w, "d2d4")
+    expect(b.locator("[data-clock=b]")).to_have_class("clock active")
+
+    w.locator("#home").click()
+    w.locator(".landing [data-page=editor]").click()
+    w.locator("#editor-fen").fill("7k/8/8/8/3q4/8/8/7K b - - 0 1")
+    w.locator('[data-edit=import]').click()
+    w.locator("#editor-mode").select_option("online")
+    w.locator("#editor-side").select_option("w")
+    w.locator("#editor-launch").click()
+    expect(w.locator("#room-title")).to_have_text("等待棋友")
+    b.goto(w.url)
+    b.locator("#take-seat button").click()
+    expect(b.locator("#board-status")).to_have_text("黑方走棋")
+    click_move(b, "d4d3")
+    observe_piece(w, "d3", "bq")
+    for context in contexts:
+        context.close()
+    print("Online: isolated player identities, watch, animation, clocks, reconnect, refresh, undo, draw, PGN, review, rematch, resign, chat and custom FEN")
+
+
+def special_moves(page):
+    local(page)
+    measure_move(page, "e2", "e4")
+    click_move(page, "d7d5")
+    click_move(page, "e4d5")
+    expect(page.locator(".board-piece.vanishing")).to_have_count(0)
+    observe_piece(page, "d5", "wp")
+    page.locator("[data-action=local-undo]").click()
+    observe_piece(page, "d5", "bp")
+    drag(page, "e4", "e6")
+    observe_piece(page, "e4", "wp")
+    drag(page, "e4", "d5")
+    observe_piece(page, "d5", "wp")
+
+    local(page, fen="r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+    click_move(page, "e1g1")
+    observe_piece(page, "g1", "wk")
+    observe_piece(page, "f1", "wr")
+    click_move(page, "e8c8")
+    observe_piece(page, "c8", "bk")
+    observe_piece(page, "d8", "br")
+    page.locator('[data-replay=previous]').click()
+    observe_piece(page, "e8", "bk")
+    observe_piece(page, "a8", "br")
+    page.locator('[data-replay=next]').click()
+    observe_piece(page, "c8", "bk")
+
+    local(page, fen="4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 10")
+    click_move(page, "e5d6")
+    observe_piece(page, "d6", "wp")
+    expect(page.locator("[data-piece-square=d5]")).to_have_count(0)
+    page.locator("[data-action=local-undo]").click()
+    observe_piece(page, "d5", "bp")
+
+    local(page, fen="7k/P7/8/8/8/8/8/7K w - - 0 1")
+    click_move(page, "a7a8n")
+    observe_piece(page, "a8", "wn")
+    expect(page.locator('[data-piece-square=a8]')).to_have_attribute("src", "/static/pieces/wn.svg")
+    expect(page.locator("#room-title")).to_have_text("和棋")
+    page.emulate_media(reduced_motion="reduce")
+    local(page)
+    click_move(page, "e2e4")
+    assert page.locator("[data-piece-square=e4]").evaluate("node => node.getAnimations().length") == 0
+    page.emulate_media(reduced_motion="no-preference")
+    print("Local: real interpolation,  capture, both castles, en passant, underpromotion, drag, return, undo and adjacent replay")
+
+
+def editor(page):
+    page.locator("#home").click()
+    page.locator(".landing [data-page=editor]").click()
+    screenshot(page, "04-editor-laptop.png")
+    page.locator('[data-edit=clear]').click()
+    page.locator('#editor-launch').click()
+    expect(page.locator('#editor-error')).to_contain_text("恰好一个王")
+    for piece, square in (("K", "h1"), ("k", "h8"), ("q", "d4")):
+        page.locator(f'[data-tool={piece}]').click()
+        page.locator(f'[data-square={square}]').click()
+    page.locator('[data-edit=undo]').click()
+    expect(page.locator('[data-piece-square=d4]')).to_have_count(0)
+    page.locator('[data-edit=redo]').click()
+    observe_piece(page, "d4", "bq")
+    page.locator('[data-tool=move]').click()
+    drag(page, "d4", "d5")
+    observe_piece(page, "d5", "bq")
+    page.locator('[data-tool=erase]').click()
+    page.locator('[data-square=d5]').click()
+    expect(page.locator('[data-piece-square=d5]')).to_have_count(0)
+    fen = "7k/8/8/8/3q4/8/8/7K b - - 0 1"
+    page.locator('#editor-fen').fill(fen)
+    page.locator('[data-edit=import]').click()
+    expect(page.locator('#editor-fen')).to_have_value(fen)
+    page.locator('[data-edit=copy]').click()
+    assert page.evaluate("navigator.clipboard.readText()") == fen
+    page.locator('#editor-mode').select_option("save")
+    page.locator('#editor-launch').click()
+    expect(page.locator('#editor-error')).to_have_text("已保存个人残局。")
+    page.locator('#editor-mode').select_option("engine")
+    page.locator('#editor-side').select_option("w")
+    page.locator('#editor-level').select_option("0")
+    page.locator('#editor-launch').click()
+    expect(page.locator('#move-list button').first).to_be_visible(timeout=20000)
+    screenshot(page, "03-engine-laptop.png")
+    print("Editor: import/export, clipboard, temporary invalid position, move, erase, undo/redo, saved personal drill, independent turn and color")
+
+
+def data(group):
+    return json.loads((ROOT / "static" / "data" / (group + ".json")).read_text(encoding="utf-8"))
+
+
+def training(page):
+    def choose(item):
+        page.locator('.nav [data-page=training]').click()
+        page.locator('#training-category').select_option(item["group"])
+        page.locator('#training-quantity').select_option("1")
+        page.locator('#training-position').select_option(item["id"])
+        page.locator('#training-start').click()
+        expect(page.locator('#drill-title')).to_contain_text(item["title"])
+
+    def history():
+        return page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves")
+
+    page.locator('.nav [data-page=training]').click()
+    expect(page.locator('#training-load')).to_contain_text('/ 90')
+    screenshot(page, "05-training-laptop.png")
+    page.locator('#training-category').select_option("personal")
+    expect(page.locator('#training-load')).to_contain_text('/ 1')
+
+    endgames = data("endgames")
+    page.locator("#training-method").select_option("lesson")
+    page.locator("#training-color").select_option("b")
+    for group in ("KQK", "KRK", "KRRK", "KBBK", "KQRK", "KBNK"):
+        item = next(item for item in endgames if item["group"] == group)
+        choose(item)
+        expect(page.locator('#drill-lesson .current-step')).to_be_visible()
+        for _ in range(3):
+            page.locator('#drill-hint').click()
+        expect(page.locator('.board-guide path')).to_have_count(1)
+        if group == "KBBK":
+            expect(page.locator('[data-piece=bb]')).to_have_count(2)
+            screenshot(page, "07-two-bishops-laptop.png")
+        expect(page.locator("#drill-explain")).to_contain_text("试试 ")
+        page.locator('#drill-stop').click()
+        expect(page.locator('#drill-result')).to_contain_text("主动结束")
+
+    page.locator(".nav [data-page=training]").click()
+    page.locator("#training-color").select_option("w")
+    for identity, depth in (("kqk-03", 2), ("krk-03", 2), ("krrk-02", 2), ("kbbk-03", 3)):
+        item = next(item for item in endgames if item["id"] == identity)
+        proof = forced_tree(chess.Board(item["fen"]), depth)
+        assert proof, identity
+        choose(item)
+        while proof:
+            move = next(iter(proof))
+            length = len(history())
+            click_move(page, move)
+            proof = proof[move]
+            if proof:
+                page.wait_for_function("""n => JSON.parse(localStorage.getItem('quiet-chess.training-session'))
+                    .state.moves.length === n""", arg=length + 2, timeout=20000)
+                proof = proof[history()[-1]]
+        expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    print("Completed KQK, KRK, KRRK and KBBK checkmates against Stockfish")
+
+    for depth in (1, 2, 3):
+        items = data(f"mate{depth}")
+        item = next(item for item in items if (len(item["solutions"]) > 1 if depth == 1 else
+                    any(len(branch) > 1 for branch in item["solutions"].values())))
+        answers = item["solutions"]
+        if depth == 1:
+            choose(item)
+            screenshot(page, "06-mate-in-one-laptop.png")
+            board = chess.Board(item["fen"])
+            wrong = next(move.uci() for move in board.legal_moves if move.uci() not in answers and not move.promotion)
+            click_move(page, wrong)
+            expect(page.locator('#drill-feedback')).to_contain_text("这步合法")
+            assert history() == []
+            for _ in range(4):
+                page.locator('#drill-hint').click()
+            expect(page.locator('#drill-explain')).to_contain_text("强制解法")
+            expect(page.locator('.board-guide path')).to_have_count(1)
+            page.locator('#drill-favorite').click()
+            page.reload()
+            expect(page.locator('#drill-favorite')).to_have_text("已收藏")
+            for index, answer in enumerate(answers):
+                if index:
+                    page.locator('#drill-restart').click()
+                click_move(page, answer)
+                expect(page.locator('#drill-result')).to_contain_text("练习完成")
+            screenshot(page, "08-training-result-laptop.png")
+        else:
+            primary = next(move for move, branch in answers.items() if len(branch) > 1)
+            defenses = []
+            for _ in range(2 if depth == 2 else 1):
+                choose(item)
+                click_move(page, primary)
+                page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session'))
+                    .state.moves.length === 2""")
+                reply = history()[-1]
+                defenses.append(reply)
+                subtree = answers[primary][reply]
+                while subtree:
+                    move = list(subtree)[-1]
+                    length = len(history())
+                    click_move(page, move)
+                    subtree = subtree[move]
+                    if subtree:
+                        page.wait_for_function("""n => JSON.parse(localStorage.getItem('quiet-chess.training-session'))
+                            .state.moves.length === n""", arg=length + 2)
+                        subtree = subtree[history()[-1]]
+                expect(page.locator('#drill-result')).to_contain_text("练习完成")
+            if depth == 2:
+                assert len(set(defenses)) == 2, defenses
+
+    page.locator("#home").click()
+    page.locator('[data-page=daily]').click()
+    expect(page.locator('#training-load')).to_contain_text('/ 8')
+    daily = page.evaluate("localStorage.getItem('quiet-chess.daily-list')")
+    page.reload()
+    page.locator('[data-page=daily]').click()
+    expect(page.locator('#training-load')).to_contain_text('/ 8')
+    assert daily == page.evaluate("localStorage.getItem('quiet-chess.daily-list')")
+    page.locator("#daily-options summary").click()
+    for group, count in (("mate1", 1), ("mate2", 0), ("mate3", 0), ("king", 0)):
+        page.locator(f'#daily-settings [name={group}]').fill(str(count))
+    page.locator("#daily-settings button[type=submit]").click()
+    expect(page.locator('#training-load')).to_contain_text('/ 1')
+    page.locator('#training-start').click()
+    page.locator('#drill-skip').click()
+    expect(page.locator('#drill-summary')).to_contain_text("完成 0 / 1")
+    page.locator('#drill-errors').click()
+    expect(page.locator('#training-category')).to_have_value("errors")
+    page.locator('#training-category').select_option("favorites")
+    expect(page.locator('#training-load')).to_contain_text("/ 1")
+    print("Training: six specialist types, Stockfish hints, all exact depths, multiple solutions and defenses, daily, local history, favorite and wrong review")
+
+
+def layout(page):
+    measurements = page.evaluate("""() => {
+        const board = document.querySelector('#board').getBoundingClientRect();
+        const clips = Array.from(document.querySelectorAll('button:not(.square), select')).filter(el =>
+          el.getClientRects().length && el.clientWidth && el.scrollWidth > el.clientWidth + 2);
+        return [document.documentElement.scrollWidth, innerWidth, board.width, board.height,
+          clips.map(el => el.textContent.trim().slice(0, 30))];
+    }""")
+    assert measurements[0] == measurements[1], measurements
+    if measurements[2]:
+        assert abs(measurements[2] - measurements[3]) < 1, measurements
+    assert not measurements[4], measurements
+
+
+def visual(browser, url, errors):
+    for width, height in ((1920, 1080), (1366, 768), (390, 844), (360, 800)):
+        context = browser.new_context(viewport={"width": width, "height": height},
+                                      is_mobile=width < 500, has_touch=width < 500, service_workers="block")
+        page = context.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+        page.locator(".landing").wait_for()
+        for theme in ("dark", "light"):
+            page.locator("#settings-open").click()
+            page.locator("#appearance").select_option(theme)
+            page.locator("#preferences button.primary").click()
+            layout(page)
+            screenshot(page, f"01-home-{width}x{height}-{theme}.png")
+            if width < 500:
+                local(page)
+                layout(page)
+                if width == 390 and theme == "dark":
+                    session = context.new_cdp_session(page)
+                    points = [page.locator(f'[data-square={square}]').bounding_box() for square in ("e2", "e4")]
+                    start, end = [{"x": point["x"] + point["width"] / 2, "y": point["y"] + point["height"] / 2} for point in points]
+                    session.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [start]})
+                    session.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [end]})
+                    session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+                    observe_piece(page, "e4", "wp")
+                screenshot(page, f"09-mobile-{width}x{height}-{theme}.png")
+                page.locator(".nav [data-page=training]").click()
+                expect(page.locator("#training-load")).to_contain_text("/ 90")
+                layout(page)
+                page.locator("#home").click()
+        context.close()
+    print("Visual: 1920×1080, 1366×768, 390×844, 360×800, dark and light, no scroll or clipped controls, touch drag")
+
+
+def offline(browser, url, errors):
+    context = browser.new_context()
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "/static/manifest.webmanifest")
+    page.evaluate("caches.open('quiet-chess-v1')")
+    page.goto(url)
+    page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1"]
+    context.set_offline(True)
+    page.reload()
+    page.locator('[data-page=daily]').click()
+    expect(page.locator('#training-load')).to_contain_text('/ 8')
+    page.locator('#training-start').click()
+    expect(page.locator('#drill-title')).to_contain_text("一步杀")
+    local(page, "engine", side="b")
+    expect(page.locator('#move-list button').first).to_be_visible(timeout=20000)
+    context.close()
+    print("Offline: installed versioned cache, daily drills, Stockfish WASM")
+
+
+@contextmanager
+def server(url):
+    if url:
+        yield url
+        return
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    url = f"http://127.0.0.1:{port}"
+    with TemporaryDirectory() as folder:
+        env = {**os.environ, "CHESS_DB": str(Path(folder) / "browser.sqlite3")}
+        process = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1", "--port", str(port), "--no-access-log"],
+            cwd=ROOT, env=env,
+        )
+        try:
+            for _ in range(100):
+                if process.poll() is not None:
+                    raise RuntimeError("The test server exited during startup.")
+                try:
+                    with urlopen(url + "/api/health", timeout=1):
+                        break
+                except OSError:
+                    time.sleep(.1)
+            else:
+                raise RuntimeError("The test server did not become ready.")
+            yield url
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=15)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", help="Existing test server. Default: launch one with a temporary database.")
+    parser.add_argument("--browser-executable", default=os.environ.get("CHESS_BROWSER"))
+    args = parser.parse_args()
+    SCREENSHOTS.mkdir(parents=True, exist_ok=True)
+    errors = []
+    with server(args.url) as address, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=args.browser_executable)
+        print("Chromium", browser.version)
+        online(browser, address, errors)
+        context = browser.new_context(viewport={"width": 1366, "height": 768}, service_workers="block")
+        url = urlsplit(address)
+        context.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"{url.scheme}://{url.netloc}")
+        page = context.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(address)
+        special_moves(page)
+        editor(page)
+        training(page)
+        context.close()
+        visual(browser, address, errors)
+        offline(browser, address, errors)
+        assert not errors, errors
+        print("Chromium UI acceptance passed.")
+
+
+if __name__ == "__main__":
+    main()

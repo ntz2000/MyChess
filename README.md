@@ -1,4 +1,4 @@
-# 静棋 · 国际象棋
+# 静棋 · MyChess V1.1
 
 静棋是一个浏览器双人国际象棋应用。房主创建房间后，把邀请链接或七位房间码发给棋友即可开始。房间默认不限时，支持每方 1–180 分钟、每步加 0–120 秒，以及自定义 FEN 开局。
 
@@ -34,15 +34,40 @@ sudo journalctl -u quiet-chess -n 80 --no-pager
 
 ### HTTPS 与安装为应用
 
-公网直连 HTTP 可以对弈。长期使用、配置讲棋或需要 PWA 安装时，可通过已有 HTTPS 反向代理转发到静棋。在环境文件中把 `CHESS_HOST` 设为 `127.0.0.1` 并重启。反向代理需要保留原始 Host，并为 `/ws/` 转发 WebSocket Upgrade。使用 HTTPS 或本机 localhost 时，可从浏览器菜单安装应用。首次打开完成缓存后，单机练习和 Stockfish 可离线运行。
+公网直连 HTTP 可以对弈。长期使用、配置讲棋或需要 PWA 安装时，可通过已有 HTTPS 反向代理转发到静棋。在环境文件中把 `CHESS_HOST` 设为 `127.0.0.1` 并重启。反向代理需要保留原始 Host，并为 `/ws/` 转发 WebSocket Upgrade。使用 HTTPS 或本机 localhost 时，可从浏览器菜单安装应用。首次打开并完成离线缓存后，单机练习、题库和 Stockfish 可离线运行。
 
-## 下棋和复盘
+## 下棋与复盘
 
-- **联机**。昵称、选色、邀请及观战链接、聊天、悔棋和提和请求、认输、换色再战。服务器统一判定走法、结果和棋钟。关掉浏览器后，使用同一个浏览器配置和原链接可续局。限时对局离线期间继续计时。
-- **棋盘**。点击棋子再点格子，桌面端也可拖动。支持合法落点、高亮上一步和将军提示、升变、翻转、三种棋盘配色、深浅色和音效。键盘方向键可在棋盘格之间移动焦点。
-- **练习**。同屏双人、四档 Stockfish、五个残局、FEN 开局和本机续练。Stockfish 在浏览器内运行。
-- **复盘**。对局记录、按浏览器身份统计胜和负、PGN 导出、Stockfish 主变化、整局评估曲线和基于估分变化的失误提示。复盘位置可在赛后共享，其他参与者可以开启跟随。
-- **身份与存档**。棋手席位和个人联机棋谱按浏览器身份保存。清除该站点的浏览器数据、换浏览器配置或更换访问域名和端口后，会获得新的身份。局面仍保存在服务器，可用链接观战。
+- **好友联机**支持昵称、选色、邀请与观战、聊天、悔棋、提和、认输和换色再战。默认不限时。服务器统一判定走法、结果和棋钟。使用同一浏览器配置和原链接可以续局。
+- **本地双人和电脑对弈**支持标准局面和自定义开局。Stockfish 17.1 在浏览器中运行，有四档难度。
+- **棋盘**支持点击、触摸拖拽、键盘方向键导航、升变选择、翻转和五种配色。深浅色、音效和四档走棋动画都在右上角设置。系统已启用减少动态效果时，棋盘会直接显示落子结果。
+- **历史棋谱**可回放、导出 PGN、查看 Stockfish 主变化和整局评估曲线。联机对局结束后可以共享复盘位置。个人联机成绩与浏览器身份绑定。
+
+## 自定义摆棋
+
+1. 在首页或训练中心打开 **自定义棋局**。选择棋子后点目标格，也可以从工具栏拖入。选择「移动」后可以在棋盘内调动棋子。用「删除」「撤销」「重做」「清空」或「初始局面」调整。
+2. 分别设置「先走方」和「我的执棋颜色」。例如先走方选黑方、执棋颜色选白方，开始人机后由电脑先走。高级设置提供易位权、过路兵目标格及两个回合计数。
+3. 可直接编辑或复制实时生成的 FEN。粘贴已有 FEN 后点击「导入 FEN」。编辑过程可以暂时缺少王等棋子，启动时会检查规则并显示中文原因。
+4. 选择同屏双人、挑战 Stockfish、自由分析、创建不限时联机房间或保存个人残局。保存的局面可在训练中心的「个人残局」打开。
+
+## 训练中心
+
+| 分类 | 题数 |
+|---|---:|
+| 一步杀 | 150 |
+| 两步杀 | 150 |
+| 三步杀 | 50 |
+| 基础杀王 | 90 |
+| 兵残局专项 | 40 |
+| 合计 | 480 |
+
+基础杀王包括单后、单车、双车、双象、后车及马象，每类 15 个不同局面，可换色练习。兵残局覆盖单兵、关键格、对王、升变、通路兵、边兵和基础车兵。每题标出获胜或守和目标。自由和教学模式可完整下完，挑战模式可选玩家步数上限。残局防守及推荐走法由浏览器里的 Stockfish 计算。
+
+按主题、难度或原题颜色筛选。顺序练习从所选局面开始，随机练习在筛选范围内洗牌。将杀题接受所有满足步数目标的走法，题库在每次正确落子后选择已验证的防守。逐级提示从战术方向开始，然后标出棋子、目标格与箭头，最后显示一条完整变化和解析。合法但无法达到目标的走法可以立即重试。
+
+**每日练习**默认选取 3 道一步杀、3 道两步杀、1 道三步杀和 1 道基础残局。同一天保留同一题单，可在该页调整题量和难度。首次正确率按每道题的首次完整尝试计算，完成且未提交偏离训练目标的合法着法计为首次正确。结果包含实际用时与提示次数。错题在一次无误完成后移出待复习列表。
+
+训练会话、收藏、错题、连续练习天数及个人残局保存在当前站点的浏览器存储。刷新可接着训练，训练中心也有「继续上次训练」。保持相同的协议、域名、端口和浏览器配置，就能继续使用原身份及本机记录。
 
 ### 可选 AI 讲棋
 
@@ -77,14 +102,42 @@ sudo systemctl start quiet-chess
 
 本机启动的数据文件默认为 `data/chess.sqlite3`，可用同一脚本进行备份恢复。SQLite WAL 数据通过 SQLite 备份 API 读取。
 
-## 源码和测试
+## 题库维护与验证
 
-前端是原生 HTML、CSS 和 JavaScript。后端使用 FastAPI、WebSocket、python-chess 和 SQLite，由一个 Uvicorn 进程提供服务。运行包已包括前端规则库、棋子字体及 Stockfish 17.1 Lite WASM。
+- `static/data/endgames.json` 保存原创残局。生成脚本从 Syzygy WDL（胜和负）表筛选局面。表库仅在开发验证时下载。
+- `static/data/mate1.json`、`mate2.json`、`mate3.json` 来自 Lichess 开放题库。每条数据保留来源、FEN、颜色、难度、主题、中文提示、解析和完整解题树。
+- `static/data/index.json` 是筛选和题单用的轻量索引。扩大题量或补入局面后，验证脚本可重建索引。修改离线资源时同步更新 `static/sw.js` 的缓存版本。
+
+开发者可先从 Lichess 下载题库导出文件，再执行下面的命令。已有 V1.1 使用 2026-12-01 发布的导出快照。扩充时可使用 `--mate1`、`--mate2`、`--mate3` 指定题数，也可以复制现有题目的字段结构加入自编局面（使用独立 ID，`source` 设为 `original`）并通过验证。 [Lichess 开放数据库](https://database.lichess.org/#puzzles)
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m unittest discover -s tests -v
+python -m pip install -r requirements.txt
+python -m pip install zstandard
+python tools/fetch_tablebases.py output/syzygy
+python tools/generate_endgames.py output/syzygy
+python tools/generate_puzzles.py lichess_db_puzzle.csv.zst
+python -X utf8 tools/validate_puzzles.py output/syzygy --write-index
 ```
 
-第三方组件及许可证见 `static/vendor`、`static/stockfish` 及 Python 包元数据。Stockfish 二进制来自 npm 的 `stockfish@17.1.0`，对应的 [上游源码和构建脚本](https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f) 和 [发布包](https://registry.npmjs.org/stockfish/-/stockfish-17.1.0.tgz) 可从上游获取。
+验证会检查 FEN、黑白方、重复或对称局面、所有合法答案和防守分支，以及严格步数和升变。残局额外验证双方颜色和胜和结果。仅检查现有题库时运行 `python -X utf8 tools/validate_puzzles.py output/syzygy`。来源和许可证见 [题库来源](static/data/SOURCES.md)。
+
+## 自动化测试
+
+前端使用原生 HTML、CSS 和 JavaScript。后端由单一 Uvicorn 进程运行 FastAPI、WebSocket、python-chess 和 SQLite。生产启动无需 Node.js。Linux 升级仍运行上方的 `sudo bash deploy-linux.sh`，保留 `/var/lib/quiet-chess` 和 `/etc/quiet-chess.env`。Windows 本机可用下面的命令在线备份 SQLite。
+
+```powershell
+.venv\Scripts\python.exe ops/db.py backup data/chess.sqlite3 quiet-chess-backup.sqlite3
+```
+
+浏览器中的训练记录和棋手身份属于站点数据，SQLite 备份只包含服务器棋局。迁移电脑时，请使用同一浏览器配置或迁移浏览器站点数据。
+
+```bash
+python -m unittest discover -s tests -v
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser_acceptance.py
+```
+
+浏览器测试自动启动一个使用临时数据库的本地服务。也可通过 `--url` 指定专用测试服务，或用 `--browser-executable` 指定现有 Chromium。Ubuntu 可用 `python -m playwright install --with-deps chromium` 一并安装系统依赖。截图存入 `output/playwright/`。详细结果见 [V1.1 验收报告](docs/验收报告.md)。
+
+棋子使用 [静棋原创 SVG](static/pieces/LICENSE.md)。规则库和 Stockfish 的许可随 `static/vendor` 和 `static/stockfish` 分发。Stockfish 来自 [Stockfish.js 17.1 上游源码](https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f)。

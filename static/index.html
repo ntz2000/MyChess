@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#17201c">
+  <meta name="theme-color" content="#1d201e">
   <meta name="description" content="静棋，与棋友在线对弈，或在同一块棋盘上练习。">
   <title>静棋 · 国际象棋</title>
   <link rel="icon" href="/static/icon-192.png">
@@ -21,8 +21,6 @@
         <button data-page="training">训练</button><button data-page="history">历史棋谱</button>
       </nav>
       <div class="settings"><button id="settings-open" class="icon-button" aria-label="设置" title="设置">⚙</button>
-        <button id="sound" class="icon-button" hidden aria-label="切换音效" title="切换音效" aria-pressed="false">♪</button>
-        <button id="theme" class="icon-button" hidden aria-label="切换深浅色" title="切换深浅色">☼</button>
       </div>
     </div>
   </header>
@@ -186,7 +184,7 @@
           <button data-edit="clear" type="button">清空</button><button data-edit="reset" type="button">初始局面</button>
         </div>
         <div class="form-stack">
-          <label>FEN<input id="editor-fen" placeholder="粘贴 FEN 后点击导入" spellcheck="false"></label>
+          <label>FEN<textarea id="editor-fen" rows="2" placeholder="粘贴 FEN 后点击导入" spellcheck="false"></textarea></label>
           <div class="actions">
             <button data-edit="import" type="button">导入 FEN</button><button data-edit="copy" type="button">复制 FEN</button>
           </div>

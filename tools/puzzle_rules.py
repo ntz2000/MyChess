@@ -29,17 +29,16 @@ SPECIAL = set(THEMES) - {"mate", "arabianMate"}
 def canonical(board):
     """Reject reflected and color-reversed duplicates without changing the exercise."""
     normal = board if board.turn else board.mirror()
-    variants = [normal, normal.transform(chess.flip_horizontal)]
-    if not normal.pawns and not normal.castling_rights:
-        variants += [normal.transform(chess.flip_vertical), normal.transform(chess.flip_diagonal)]
-        variants += [b.transform(chess.flip_horizontal) for b in variants[2:]]
-        variants += [b.transform(chess.flip_vertical) for b in variants[3:5]]
-    return min(" ".join(b.fen().split()[:4]) for b in variants)
-
-
-def key_for(board):
-    # Ignore counters in repetition keys, but keep them in the cache key for draw rules.
-    return " ".join(board.fen().split()[:4])
+    variants = [normal]
+    if not normal.castling_rights:
+        variants.append(normal.transform(chess.flip_horizontal))
+        if not normal.pawns:
+            diagonal = normal.transform(chess.flip_diagonal)
+            for position in (normal, diagonal):
+                inverted = position.transform(chess.flip_vertical)
+                variants.extend((position, position.transform(chess.flip_horizontal),
+                                 inverted, inverted.transform(chess.flip_horizontal)))
+    return min(" ".join(position.fen().split()[:4]) for position in variants)
 
 
 def forced_tree(board, depth):
@@ -84,10 +83,6 @@ def forced_tree(board, depth):
     if depth > 1 and search(2 * depth - 3, False) is not None:
         return None
     return search(2 * depth - 1, True)
-
-
-def piece_locations(board, side, piece):
-    return list(board.pieces(piece, side))
 
 
 def side_of(board):
