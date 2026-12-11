@@ -39,10 +39,14 @@
         </dialog>
       </div>
       <div id="near-player" class="player"></div>
+      <div id="board-actions" class="board-actions" hidden>
+        <button id="board-undo" class="primary board-undo" type="button" disabled>
+          <span aria-hidden="true">↶</span> <span id="board-undo-label">悔棋</span>
+        </button>
+      </div>
       <div class="board-tools">
         <div id="board-status" class="board-status" aria-live="polite"></div>
         <div class="board-view">
-          <button id="board-undo" class="text-button board-undo" type="button" disabled hidden>悔棋</button>
           <button id="palette" class="text-button" type="button">棋盘配色</button>
           <button id="flip" class="text-button" type="button">翻转棋盘</button>
         </div>
@@ -302,6 +306,16 @@
       <p id="motion-note" class="training-note" hidden>系统已开启减少动态效果，棋子当前直接落位。</p>
       <label><input id="sound-setting" type="checkbox"> 走棋音效</label>
       <button class="primary">完成</button>
+    </form>
+  </dialog>
+  <dialog id="undo-dialog" class="share-dialog undo-dialog" aria-labelledby="undo-title" aria-describedby="undo-message">
+    <form method="dialog">
+      <h2 id="undo-title">悔棋</h2>
+      <p id="undo-message"></p>
+      <div class="undo-choices">
+        <button id="undo-cancel" class="secondary" value="cancel" autofocus>取消</button>
+        <button id="undo-confirm" class="primary" value="confirm">确认悔棋</button>
+      </div>
     </form>
   </dialog>
   <dialog id="share-dialog" class="share-dialog">

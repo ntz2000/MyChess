@@ -67,6 +67,10 @@ let tab = "moves";
 let pendingMove = null;
 let playingRun = 0;
 let promotionContext = null;
+let undoPrompt = null;
+let seenUndo = null;
+let undoSubmitting = null;
+const undoDialog = $("#undo-dialog");
 let follow = false;
 let localGame = null;
 let archiveGame = null;
@@ -399,10 +403,12 @@ async function submitMove(uci) {
   if (mode === "room") {
     const marker = {};
     pendingMove = marker;
+    renderUndo();
     drawBoard();
     await send("move", { uci });
     if (pendingMove !== marker) return;
     pendingMove = null;
+    renderUndo();
     dragReturn();
     drawBoard();
   } else {
@@ -483,8 +489,7 @@ function renderRoom() {
   visible($("#take-seat"), isRoom && !role && state.can_join && !watch);
   const actions = [];
   if (role && chessActive) {
-    actions.push(button("undo", "悔棋", { disabled: !record.length || Boolean(game.proposal) }),
-      button("draw", "提和", { disabled: Boolean(game.proposal) }),
+    actions.push(button("draw", "提和", { disabled: Boolean(game.proposal) }),
       button("swap", "交换黑白", { disabled: Boolean(game.proposal) }), button("resign", "认输", { className: "danger" }));
     if (game.claimable) actions.push(button("claim", "申诉和棋"));
   }
@@ -563,8 +568,7 @@ function render() {
   visible($("#training-drill"), mode === "drill");
   visible($("#room"), Boolean(game) && mode !== "drill");
   if (mode === "drill" && game) training.render(turnBoard, game);
-  visible($("#board-undo"), Boolean(localGame));
-  $("#board-undo").disabled = !undoCount(localGame);
+  renderUndo();
   $(".layout").dataset.screen = mode;
   visible($("#resume-local"), Boolean(get("local")));
   visible($("#resume-online"), Boolean(get("lastRoom")));
@@ -731,6 +735,52 @@ function undoCount(game) {
   if (!game?.moves.length || game.finished && !game.side) return 0;
   const count = game.side && record.at(-1)?.color !== game.side ? 2 : 1;
   return game.side && record.at(-count)?.color !== game.side ? 0 : count;
+}
+
+function undoAction() {
+  if (localGame) return undoCount(localGame) ? { kind: "local", gameId: localGame.id } : null;
+  const game = state?.game;
+  if (!state?.role || !game.active || !record.length || pendingMove || undoSubmitting === session) return null;
+  if (!game.proposal) return { kind: "send", gameId: game.id, revision: game.revision };
+  if (game.proposal.kind === "undo" && game.proposal.by !== state.role) {
+    return { kind: "receive", gameId: game.id, revision: game.revision };
+  }
+  return null;
+}
+
+function sameUndoAction(first, second) {
+  return Boolean(first && second && first.kind === second.kind && first.gameId === second.gameId &&
+    first.revision === second.revision);
+}
+
+function showUndo(action) {
+  if (!action || undoPrompt || $("dialog[open]")) return;
+  const incoming = action.kind === "receive";
+  const requester = incoming ? state.names[state.game.proposal.by] || "对方" : "";
+  $("#undo-title").textContent = incoming ? requester + "请求悔棋" : action.kind === "send" ? "发送悔棋请求？" : "确认悔棋？";
+  $("#undo-message").textContent = incoming ? "同意后将撤回本局上一手。" : action.kind === "send" ?
+    "对方同意后将撤回本局上一手。" : localGame.side ?
+      "退回到你上一次落子之前。对手已应手时，会一并撤回。" : "撤回本局上一手。";
+  $("#undo-cancel").textContent = incoming ? "拒绝" : "取消";
+  $("#undo-cancel").value = incoming ? "decline" : "cancel";
+  $("#undo-confirm").textContent = incoming ? "同意悔棋" : action.kind === "send" ? "发送请求" : "确认悔棋";
+  undoPrompt = action;
+  if (incoming) seenUndo = action;
+  undoDialog.returnValue = "";
+  undoDialog.showModal();
+}
+
+function renderUndo() {
+  const action = undoAction();
+  const awaiting = state?.game.proposal?.kind === "undo" && state.game.proposal.by === state.role;
+  visible($("#board-actions"), Boolean(localGame || state?.role && state.game.active));
+  $("#board-undo").disabled = !action;
+  $("#board-undo-label").textContent = action?.kind === "receive" ? "处理悔棋请求" :
+    awaiting ? "等待对方确认悔棋" : "悔棋";
+
+  if (action?.kind !== "receive" && undoSubmitting !== session) seenUndo = null;
+  if (undoDialog.open && !sameUndoAction(undoPrompt, action)) undoDialog.close("cancel");
+  if (action?.kind === "receive" && !sameUndoAction(seenUndo, action)) showUndo(action);
 }
 
 function undoLocal() {
@@ -1405,7 +1455,37 @@ training = new Training({
   },
 });
 $("#drill-retry").onclick = queueEngine;
-$("#board-undo").onclick = undoLocal;
+$("#board-undo").onclick = () => showUndo(undoAction());
+undoDialog.onclose = async () => {
+  const action = undoPrompt;
+  undoPrompt = null;
+  if (!sameUndoAction(action, undoAction())) {
+    renderUndo();
+    return;
+  }
+  const choice = undoDialog.returnValue;
+  if (action.kind === "local") {
+    if (choice === "confirm") undoLocal();
+    return;
+  }
+  if (choice !== "confirm" && choice !== "decline") return;
+
+  const requestSession = session;
+  undoSubmitting = requestSession;
+  renderUndo();
+  try {
+    if (action.kind === "send") await send("propose", { kind: "undo" });
+    else await send("answer", { accepted: choice === "confirm" });
+  } finally {
+    if (undoSubmitting === requestSession) {
+      undoSubmitting = null;
+      renderUndo();
+    }
+  }
+};
+document.addEventListener("close", event => {
+  if (event.target !== undoDialog && event.target instanceof HTMLDialogElement) renderUndo();
+}, true);
 $("#training-method").onchange = event => visible($("#training-limit-label"), event.target.value === "challenge");
 
 const params = new URLSearchParams(location.search);

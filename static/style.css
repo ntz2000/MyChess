@@ -35,7 +35,7 @@ h1,h2,p{margin:0}
 .nav button,.icon-button,.text-button{border:0;background:transparent;color:var(--muted);border-radius:8px}
 .nav button{font-size:.9rem;padding:8px 13px;white-space:nowrap}
 .nav button[aria-current="page"],.nav button:hover,.icon-button:hover,.text-button:hover{color:var(--ink);background:var(--panel-raised)}
-.icon-button{width:36px;height:36px;font-size:1.25rem}
+.icon-button{display:grid;place-items:center;width:36px;height:36px;padding:0;font-size:1.25rem;line-height:1}
 .icon-button[aria-pressed="true"]{color:var(--accent)}
 .layout{width:min(1138px,100%);margin:0 auto;padding:32px 26px 16px;display:grid;grid-template-columns:minmax(0,640px) minmax(320px,370px);gap:22px 32px;justify-content:center;align-items:start}
 .game-area,.sidebar{min-width:0}
@@ -143,8 +143,8 @@ dialog::backdrop{background:#12191299}
 .footer{grid-column:1/-1;border-top:1px solid var(--border);padding-top:11px;display:flex;justify-content:space-between;gap:10px;color:var(--faint);font-size:.75rem}
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;clip:rect(0,0,0,0);overflow:hidden}
 @media(min-width:961px){.sidebar{margin-top:13px}.layout{grid-template-columns:minmax(0,min(680px,calc(100dvh - 210px))) minmax(320px,390px)}}
-@media(max-width:790px){.layout{padding:14px 15px 12px;gap:16px;grid-template-columns:minmax(0,540px)}.top-inner{height:59px;padding:0 15px}.game-area{grid-row:1}.sidebar{grid-row:2}.player{height:49px}.player-avatar{width:34px;height:34px}.board-frame{padding:0;border-radius:5px}.panel{padding:17px}.board-tools{padding-top:3px}}
-@media(max-width:420px){.top-inner{gap:5px;padding:0 8px}.brand{gap:5px}.brand-mark{height:30px;width:30px;font-size:1.35rem}.brand small{display:none}.nav{gap:0}.nav button{font-size:.77rem;padding:7px 6px}.settings{gap:0}.icon-button{width:27px}.layout{padding:9px 8px 12px}}
+@media(max-width:790px){.layout{padding:14px clamp(18px,calc((100vw - 320px) / 5),24px) 12px;gap:16px;grid-template-columns:minmax(0,540px)}.top-inner{height:59px;padding:0 15px}.game-area{grid-row:1}.sidebar{grid-row:2}.player{height:49px}.player-avatar{width:34px;height:34px}.board-frame{padding:0;border-radius:5px}.panel{padding:17px}.board-tools{padding-top:3px}}
+@media(max-width:560px){.top-inner{gap:3px;padding:0 8px}.brand{gap:5px}.brand-mark{height:30px;width:30px;font-size:1.35rem}.brand small{display:none}.nav{gap:0}.nav button{font-size:.77rem;padding:7px 4px}.settings{gap:0}.icon-button{width:32px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .resume-online{margin:8px 0 0 -7px}
 
@@ -199,7 +199,6 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .lesson-steps .current-step{color:var(--ink);font-weight:680}
 .drill-result{padding:12px 0;color:var(--good)}
 .drill-result p+p{margin-top:6px}
-@media(max-width:420px){.nav button{padding-inline:4px}.top-inner{gap:3px}}
 
 .layout[data-screen="training"]{grid-template-columns:minmax(0,940px)}
 .layout[data-screen="training"] .game-area{display:none}
@@ -240,5 +239,15 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .handicap-picks button[aria-pressed=true] img{opacity:.45}
 #room-handicap{margin-top:5px;color:var(--good)}
 
-.board-undo{border:1px solid var(--border);color:var(--ink);min-height:31px;margin-block:3px}
-@media(max-width:420px){.board-view{gap:0}.board-view .text-button{padding-inline:5px}.board-undo{min-height:36px}}
+.board-actions{margin:4px 0 6px}
+.board-undo{min-height:38px;padding-inline:16px}
+.board-undo span[aria-hidden]{font-size:1.2em;margin-inline-end:4px}
+.undo-dialog h2{margin:0;overflow-wrap:anywhere}
+.undo-dialog p{color:var(--muted)}
+.undo-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.undo-choices button{min-height:44px}
+@media(max-width:790px){
+  .board-undo{width:100%;min-height:46px;font-size:1rem}
+  input:not([type=checkbox]),select,#editor-fen{font-size:1rem}
+}
+@media(max-width:420px){.layout{padding-block:9px 12px}.board-view{gap:0}.board-view .text-button{padding-inline:5px}}

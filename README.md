@@ -43,6 +43,8 @@ sudo journalctl -u quiet-chess -n 80 --no-pager
 - **棋盘**支持点击、触摸拖拽、键盘方向键导航、升变选择、翻转和五种配色。深浅色、音效和四档走棋动画都在右上角设置。标准走棋动画根据移动距离约为 285–356 毫秒，拖放时棋子从松手位置吸附，吃子在进攻棋子接近目标格时淡出。默认遵循系统的「减少动态效果」。需要单独为棋盘开启动画时，可在设置里取消勾选「跟随系统减少动态效果」，并选取动画速度。
 - **历史棋谱**可回放、导出 PGN、查看 Stockfish 主变化和整局评估曲线。联机对局结束后可以共享复盘位置。个人联机成绩与浏览器身份绑定。
 
+手机竖屏的棋盘两侧保留留白。「悔棋」在棋盘下方，点击后弹窗确认。好友收到悔棋请求时会看到「同意悔棋」和「拒绝」按钮。
+
 ## 让子开局
 
 好友联机、本地双人和挑战电脑均可展开「让子开局」，选择白方或黑方，再点选要让掉的棋子。每个按钮对应一个初始格，可多选并查看棋盘预览。取消选中会放回棋子，撤掉角上的车也会撤销对应方向的易位权。联机房间在入座前向棋友显示让子内容。
@@ -143,5 +145,12 @@ python tests/browser_acceptance.py
 ```
 
 浏览器测试自动启动一个使用临时数据库的本地服务。也可通过 `--url` 指定专用测试服务，或用 `--browser-executable` 指定现有 Chromium。Ubuntu 可用 `python -m playwright install --with-deps chromium` 一并安装系统依赖。截图存入 `output/playwright/`。详细结果见 [V1.1 验收报告](docs/验收报告.md)。
+
+如需复测 iPhone 17 Pro Max 的 440×956 竖屏布局和触屏弹窗，可另安装 WebKit 并运行定向验收。 [机型视口参考](https://www.webmobilefirst.com/devices/apple-iphone-17-pro-max-2025/)
+
+~~~bash
+python -m playwright install webkit
+python tests/browser_acceptance.py --iphone-webkit
+~~~
 
 棋子使用 [静棋原创 SVG](static/pieces/LICENSE.md)。规则库和 Stockfish 的许可随 `static/vendor` 和 `static/stockfish` 分发。Stockfish 来自 [Stockfish.js 17.1 上游源码](https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f)。

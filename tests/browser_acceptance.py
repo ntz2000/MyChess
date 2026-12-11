@@ -48,6 +48,13 @@ def click_move(page, uci):
         page.locator(f"#promotion button[value={uci[4]}]").click()
 
 
+def confirm_undo(page):
+    page.locator("#board-undo").click()
+    expect(page.locator("#undo-dialog")).to_be_visible()
+    page.locator("#undo-confirm").click()
+    expect(page.locator("#undo-dialog")).to_be_hidden()
+
+
 def observe_piece(page, square, piece):
     expect(page.locator(f"[data-piece-square={square}][data-piece={piece}]")).to_have_count(1)
 
@@ -169,8 +176,30 @@ def online(browser, url, errors):
     expect(b.locator("#room-description")).to_contain_text("你执黑方")
     observe_piece(b, "d5", "wp")
 
-    w.locator('[data-action=undo]').click()
-    b.locator('[data-action=accept]').click()
+    w.locator("#board-undo").click()
+    expect(w.locator("#undo-title")).to_have_text("发送悔棋请求？")
+    w.locator("#undo-cancel").click()
+    expect(b.locator("#undo-dialog")).to_be_hidden()
+    expect(w.locator("#board-undo")).to_be_enabled()
+    confirm_undo(w)
+    expect(b.locator("#undo-dialog")).to_be_visible()
+    expect(b.locator("#undo-title")).to_contain_text("白方测试请求悔棋")
+    b.locator("#undo-cancel").click()
+    expect(w.locator("#board-undo")).to_be_enabled()
+    observe_piece(w, "d5", "wp")
+
+    confirm_undo(w)
+    expect(b.locator("#undo-dialog")).to_be_visible()
+    b.keyboard.press("Escape")
+    expect(b.locator("#undo-dialog")).to_be_hidden()
+    expect(b.locator("#board-undo")).to_contain_text("处理悔棋请求")
+    b.locator('[data-tab=chat]').click()
+    w.locator('[data-tab=chat]').click()
+    w.locator("#chat-form input").fill("悔棋请求收到吗")
+    w.locator("#chat-form button").click()
+    expect(b.locator("#chat-log")).to_contain_text("悔棋请求收到吗")
+    expect(b.locator("#undo-dialog")).to_be_hidden()
+    confirm_undo(b)
     observe_piece(w, "e4", "wp")
     observe_piece(w, "d5", "bp")
     w.locator('[data-action=draw]').click()
@@ -255,7 +284,7 @@ def special_moves(page):
     click_move(page, "e4d5")
     expect(page.locator(".board-piece.vanishing")).to_have_count(0)
     observe_piece(page, "d5", "wp")
-    page.locator("#board-undo").click()
+    confirm_undo(page)
     observe_piece(page, "d5", "bp")
     drag(page, "e4", "e6")
     observe_piece(page, "e4", "wp")
@@ -288,7 +317,7 @@ def special_moves(page):
     click_move(page, "e5d6")
     observe_piece(page, "d6", "wp")
     expect(page.locator("[data-piece-square=d5]")).to_have_count(0)
-    page.locator("#board-undo").click()
+    confirm_undo(page)
     observe_piece(page, "d5", "bp")
 
     local(page, fen="7k/P7/8/8/8/8/8/7K w - - 0 1")
@@ -342,11 +371,11 @@ def computer_undo(page):
     expect(undo).to_be_disabled()
     click_move(page, "e2e4")
     expect(page.locator("#board-status")).to_contain_text("电脑思考中")
-    undo.click()
+    confirm_undo(page)
     page.wait_for_timeout(1700)
     expect(page.locator("#move-list button")).to_have_count(0)
     delay = wait_for_reply(page, "d2d4", "quiet-chess.local")
-    undo.click()
+    confirm_undo(page)
     observe_piece(page, "d2", "wp")
     expect(page.locator("#move-list button")).to_have_count(0)
 
@@ -358,7 +387,7 @@ def computer_undo(page):
     finished_id = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.local')).id")
     history_has_game = """id => JSON.parse(localStorage.getItem('quiet-chess.localHistory')).some(game => game.id === id)"""
     assert page.evaluate(history_has_game, finished_id)
-    undo.click()
+    confirm_undo(page)
     expect(page.locator("#room-title")).to_have_text("挑战电脑")
     assert not page.evaluate(history_has_game, finished_id)
     click_move(page, mate)
@@ -498,11 +527,11 @@ def training(page):
     choose(endgame)
     click_move(page, win)
     page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
-    page.locator("#board-undo").click()
+    confirm_undo(page)
     assert history() == []
     expect(page.locator("#drill-count")).to_contain_text("已用 0 步")
     click_move(page, win)
-    page.locator("#board-undo").click()
+    confirm_undo(page)
     expect(page.locator("#board-status")).to_contain_text("白方走棋")
     assert history() == []
 
@@ -516,12 +545,13 @@ def training(page):
       const undo = document.querySelector('#board-undo');
       if (undo.disabled) throw new Error('Undo still disabled with a defense pending');
       undo.click();
+      document.querySelector("#undo-confirm").click();
     }""", first)
     page.wait_for_timeout(1700)
     assert history() == []
     expect(page.locator("#drill-feedback")).to_contain_text("已悔棋")
     delay = wait_for_reply(page, first, "quiet-chess.training-session")
-    page.locator("#board-undo").click()
+    confirm_undo(page)
     assert history() == []
     page.reload()
     expect(page.locator("#drill-count")).to_contain_text("已用 0 步")
@@ -535,7 +565,7 @@ def training(page):
     attempts = page.evaluate(read_attempts, tactic["id"])
     page.reload()
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
-    page.locator("#board-undo").click()
+    confirm_undo(page)
     expect(page.locator("#drill-result")).to_be_hidden()
     expect(page.locator("#drill-count")).to_contain_text("已用 1 步")
     assert page.evaluate(read_attempts, tactic["id"]) == attempts - 1
@@ -631,10 +661,68 @@ def layout(page):
     assert not measurements[4], measurements
 
 
+def check_phone_spacing(page, width):
+    gutters = page.locator(".board-frame").evaluate("""board => {
+      const rect = board.getBoundingClientRect();
+      return [rect.left, innerWidth - rect.right];
+    }""")
+    expected = 24 if width == 440 else 18
+    assert all(abs(gutter - expected) < 1 for gutter in gutters), gutters
+    undo = page.locator("#board-undo").bounding_box()
+    board = page.locator(".board-frame").bounding_box()
+    assert undo and abs(undo["width"] - board["width"]) < 1 and undo["height"] >= 44, (undo, board)
+    assert 0 <= undo["y"] - board["y"] - board["height"] < 65, (undo, board)
+    return gutters
+
+
+def iphone_webkit(browser, url, errors):
+    first, second = [browser.new_context(viewport={"width": 440, "height": 956},
+                  device_scale_factor=3, is_mobile=True, has_touch=True) for _ in range(2)]
+    page, guest = first.new_page(), second.new_page()
+    for tab in (page, guest):
+        tab.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    local(page)
+    click_move(page, "e2e4")
+    layout(page)
+    gutters = check_phone_spacing(page, 440)
+    page.locator(".topbar").evaluate("element => element.scrollIntoView()")
+    expect(page.locator("#board-undo")).to_be_in_viewport()
+    page.screenshot(path=SCREENSHOTS / "iphone-17-pro-max-board.png", scale="css", animations="disabled")
+    page.locator("#board-undo").tap()
+    expect(page.locator("#undo-dialog")).to_be_visible()
+    page.screenshot(path=SCREENSHOTS / "iphone-17-pro-max-undo.png", scale="css", animations="disabled")
+    page.locator("#undo-cancel").tap()
+    observe_piece(page, "e4", "wp")
+    page.locator("#board-undo").tap()
+    page.locator("#undo-confirm").tap()
+    observe_piece(page, "e2", "wp")
+
+    page.locator(".nav [data-page=online]").click()
+    page.locator("#create select[name=color]").select_option("w")
+    page.locator("#create button[type=submit]").click()
+    expect(page.locator("#room-title")).to_have_text("等待棋友")
+    guest.goto(page.url)
+    guest.locator("#take-seat button").click()
+    expect(page.locator("#room-title")).to_have_text("对局进行中")
+    click_move(page, "d2d4")
+    observe_piece(guest, "d4", "wp")
+    page.locator("#board-undo").tap()
+    page.locator("#undo-confirm").tap()
+    expect(guest.locator("#undo-dialog")).to_be_visible()
+    expect(guest.locator("#undo-title")).to_contain_text("请求悔棋")
+    guest.locator("#undo-confirm").tap()
+    observe_piece(page, "d2", "wp")
+    for context in (first, second):
+        context.close()
+    print("WebKit 440×956 @3x:", gutters, "side gutters, local and online touch confirmation")
+
+
 def visual(browser, url, errors):
-    for width, height in ((1920, 1080), (1366, 768), (390, 844), (360, 800)):
+    for width, height in ((1920, 1080), (1366, 768), (440, 956), (390, 844), (360, 800)):
         context = browser.new_context(viewport={"width": width, "height": height},
-                                      is_mobile=width < 500, has_touch=width < 500, service_workers="block")
+                                      is_mobile=width < 500, has_touch=width < 500,
+                                      device_scale_factor=3 if width == 440 else 1, service_workers="block")
         page = context.new_page()
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
@@ -648,6 +736,7 @@ def visual(browser, url, errors):
             if width < 500:
                 local(page)
                 layout(page)
+                check_phone_spacing(page, width)
                 if width == 390 and theme == "dark":
                     session = context.new_cdp_session(page)
                     points = [page.locator(f'[data-square={square}]').bounding_box() for square in ("e2", "e4")]
@@ -662,7 +751,7 @@ def visual(browser, url, errors):
                 layout(page)
                 page.locator("#home").click()
         context.close()
-    print("Visual: 1920×1080, 1366×768, 390×844, 360×800, dark and light, no scroll or clipped controls, touch drag")
+    print("Visual: 1920×1080, 1366×768, 440×956, 390×844, 360×800, dark and light, no scroll or clipped controls, touch drag")
 
 
 def offline(browser, url, errors):
@@ -670,10 +759,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.1')")
+    page.evaluate("caches.open('quiet-chess-v1.1.2')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.2"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.3"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
@@ -723,10 +812,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", help="Existing test server. Default: launch one with a temporary database.")
     parser.add_argument("--browser-executable", default=os.environ.get("CHESS_BROWSER"))
+    parser.add_argument("--iphone-webkit", action="store_true", help="Run the 440×956 mobile WebKit checks")
     args = parser.parse_args()
     SCREENSHOTS.mkdir(parents=True, exist_ok=True)
     errors = []
     with server(args.url) as address, sync_playwright() as playwright:
+        if args.iphone_webkit:
+            iphone_webkit(playwright.webkit.launch(), address, errors)
+            assert not errors, errors
+            return
         browser = playwright.chromium.launch(executable_path=args.browser_executable)
         print("Chromium", browser.version)
         online(browser, address, errors)
