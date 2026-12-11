@@ -189,3 +189,14 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .field-error{font-size:.86rem;color:var(--danger)}
 .field-error:empty{display:none}
 #editor-castle{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);margin:6px 0 10px;gap:3px}
+
+.board-guide{position:absolute;inset:0;pointer-events:none;z-index:7;stroke:#a8e674;fill:#a8e674;filter:drop-shadow(0 0 1px #193a0e);opacity:.92}
+.training-note{color:var(--muted);font-size:.86rem}
+#drill-count{margin-top:5px}
+#drill-explain:not(:empty){margin:12px 0}
+.lesson-steps{padding-left:25px;color:var(--muted);font-size:.86rem}
+.lesson-steps li{padding:4px 0}
+.lesson-steps .current-step{color:var(--ink);font-weight:680}
+.drill-result{padding:12px 0;color:var(--good)}
+.drill-result p+p{margin-top:6px}
+@media(max-width:420px){.nav button{padding-inline:4px}.top-inner{gap:3px}}

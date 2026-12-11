@@ -18,7 +18,7 @@
       <nav class="nav" aria-label="游戏模式">
         <button data-page="online">好友联机</button>
         <button data-page="local">单机对弈</button>
-        <button data-page="history">历史棋谱</button>
+        <button data-page="training">训练</button><button data-page="history">历史棋谱</button>
       </nav>
       <div class="settings"><button id="settings-open" class="icon-button" aria-label="设置" title="设置">⚙</button>
         <button id="sound" class="icon-button" hidden aria-label="切换音效" title="切换音效" aria-pressed="false">♪</button>
@@ -57,6 +57,7 @@
           <button data-page="online" class="primary" type="button">好友联机</button>
           <button data-local-mode="engine" class="secondary" type="button">挑战电脑</button>
           <button data-local-mode="human" class="secondary" type="button">本地双人</button>
+          <button data-page="training" class="secondary" type="button">残局训练</button>
           <button data-page="editor" class="secondary" type="button">自定义棋局</button>
           <button data-page="history" class="secondary" type="button">历史棋谱</button>
         </div>
@@ -104,6 +105,41 @@
           <button type="submit" class="primary">开始练习</button>
           <button type="button" id="resume-local" class="secondary" hidden>继续上次练习</button>
         </form>
+      </section>
+
+      <section id="training" class="panel" hidden>
+        <div class="panel-heading"><h1>训练中心</h1></div>
+        <div class="form-stack">
+          <label>练习类别<select id="training-category">
+            <optgroup label="基础杀王"><option value="KQK">单后杀王</option><option value="KRK">单车杀王</option><option value="KRRK">双车杀王</option><option value="KBBK">双象杀王</option><option value="KQRK">后车杀王</option><option value="KBNK">马象杀王</option></optgroup>
+            <optgroup label="兵残局"><option value="kpk">单兵与王</option><option value="key">关键格</option><option value="opposition">对王</option><option value="promotion">兵升变</option><option value="passer">通路兵</option><option value="rook-pawn">边兵残局</option><option value="rook-endgame">基础车兵残局</option></optgroup>
+            <option value="personal">个人残局</option>
+          </select></label>
+          <p id="training-load" class="training-note" role="status"></p>
+          <label>起始局面<select id="training-position"></select></label>
+          <div class="form-row">
+            <label>练习方式<select id="training-method"><option value="free">自由练习</option><option value="lesson">教学</option><option value="challenge">挑战</option></select></label>
+            <label>执棋颜色<select id="training-color"><option value="original">题库原色</option><option value="w">白方</option><option value="b">黑方</option></select></label>
+          </div>
+          <label id="training-limit-label" hidden>挑战步数（0 为不限）<input id="training-limit" type="number" min="0" max="200" value="0"></label>
+          <button id="training-start" type="button" class="primary" disabled>开始训练</button>
+          <button data-page="editor" type="button" class="secondary">自定义摆棋</button>
+        </div>
+      </section>
+      <section id="training-drill" class="panel" hidden>
+        <div class="panel-heading">
+          <button data-page="training" type="button" class="text-button">返回训练中心</button>
+          <h1 id="drill-title"></h1><p id="drill-goal"></p><p id="drill-count"></p>
+        </div>
+        <ol id="drill-lesson" class="lesson-steps" hidden></ol>
+        <p id="drill-explain" class="training-note" aria-live="polite"></p>
+        <div id="drill-result" class="drill-result" aria-live="polite" hidden></div>
+        <div class="actions">
+          <button id="drill-hint" type="button">提示</button>
+          <button id="drill-restart" type="button">重新开始</button>
+          <button id="drill-retry" type="button" hidden>重试电脑</button>
+          <button id="drill-stop" type="button">结束练习</button>
+        </div>
       </section>
 
       <section id="editor" class="panel" hidden>

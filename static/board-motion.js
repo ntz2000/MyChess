@@ -17,6 +17,10 @@ export class BoardMotion {
     this.layer = document.createElement("div");
     this.layer.className = "piece-layer";
     this.layer.setAttribute("aria-hidden", "true");
+    this.guide = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    this.guide.setAttribute("viewBox", "0 0 8 8");
+    this.guide.setAttribute("aria-hidden", "true");
+    this.guide.classList.add("board-guide");
     document.addEventListener("visibilitychange", () => { if (document.hidden) this.finish(); });
     reducedMotion.addEventListener("change", () => { if (reducedMotion.matches) this.finish(); });
   }
@@ -28,7 +32,7 @@ export class BoardMotion {
     this.nodes.clear();
     this.layer.replaceChildren();
     this.frame = null;
-    this.board.append(this.layer);
+    this.board.append(this.layer, this.guide);
   }
 
   finish() {
@@ -138,6 +142,34 @@ export class BoardMotion {
       }
       if (piece) this.nodes.set(square, this.create(square, piece));
     }
+  }
+
+  arrow(move) {
+    const at = square => {
+      const index = this.squares.indexOf(square);
+      return [index % 8 + .5, Math.floor(index / 8) + .5];
+    };
+    this.guide.replaceChildren();
+    if (!move) return;
+    const [x, y] = at(move.from);
+    const svg = "http://www.w3.org/2000/svg";
+    const ring = document.createElementNS(svg, "circle");
+    for (const [name, value] of Object.entries({ cx: x, cy: y, r: .42, fill: "none", "stroke-width": .08 })) ring.setAttribute(name, value);
+    this.guide.append(ring);
+    if (!move.to) return;
+    const [toX, toY] = at(move.to);
+    const distance = Math.hypot(toX - x, toY - y);
+    const dx = (toX - x) / distance;
+    const dy = (toY - y) / distance;
+    const tip = [toX - dx * .07, toY - dy * .07];
+    const tail = [x + dx * .25, y + dy * .25];
+    const head = [tip[0] - dx * .35, tip[1] - dy * .35];
+    const arrow = document.createElementNS(svg, "path");
+    arrow.setAttribute("d", "M" + tail.join(" ") + " L" + head.join(" ") +
+      " M" + (head[0] + dy * .17) + " " + (head[1] - dx * .17) + " L" + tip.join(" ") +
+      " L" + (head[0] - dy * .17) + " " + (head[1] + dx * .17) + " Z");
+    arrow.setAttribute("stroke-width", ".13");
+    this.guide.append(arrow);
   }
 
   beginDrag(square, x, y) {

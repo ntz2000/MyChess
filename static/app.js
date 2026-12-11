@@ -1,5 +1,6 @@
 import { Chess } from "./vendor/chess.js";
 import { Engine } from "./engine.js";
+import { Training } from "./training.js";
 import { Editor, validFen } from "./editor.js";
 import { BoardMotion, motionDuration } from "./board-motion.js";
 
@@ -39,6 +40,7 @@ put("token", token);
 
 let mode = "home";
 const editor = new Editor();
+let training;
 let state = null;
 let code = null;
 let watch = false;
@@ -176,6 +178,7 @@ function navigate(next, { updateUrl = true } = {}) {
   updateBoard();
   render();
   if (mode === "history") loadHistory();
+  if (mode === "training") training.enter();
 }
 
 function inviteUrl(isWatch) {
@@ -286,7 +289,7 @@ function displayBoard() { return mode === "editor" ? editor : replay === null ? 
 function canMove() {
   if (pendingMove || replay !== null) return false;
   if (mode === "room") return Boolean(state?.game.active && state.role === turnBoard.turn());
-  if (mode !== "playing" || !localGame || localGame.finished || localGame.thinking) return false;
+  if (!["playing", "drill"].includes(mode) || !localGame || localGame.finished || localGame.thinking) return false;
   return localGame.mode === "human" || localGame.mode === "analysis" || turnBoard.turn() === localGame.side;
 }
 
@@ -332,6 +335,7 @@ function drawBoard() {
       (index >= 56 ? '<span class="coord file" aria-hidden="true">' + square[0] + "</span>" : ""));
   });
   boardMotion.draw(board, getGame()?.id ?? mode, viewPly(), record, motionDuration(speed));
+  boardMotion.arrow(mode === "drill" ? training.current?.arrow : null);
 }
 
 function selectSquare(square) {
@@ -512,18 +516,22 @@ function render() {
   visible($("#lobby"), mode === "online");
   visible($("#practice"), mode === "local");
   visible($("#history"), mode === "history");
-  visible($("#room"), Boolean(game));
+  visible($("#training"), mode === "training");
+  visible($("#training-drill"), mode === "drill");
+  visible($("#room"), Boolean(game) && mode !== "drill");
+  if (mode === "drill" && game) training.render(turnBoard, game);
+  $(".layout").dataset.screen = mode;
   visible($("#resume-local"), Boolean(get("local")));
   visible($("#resume-online"), Boolean(get("lastRoom")));
   for (const control of $$("[data-page]")) {
     const active = mode === control.dataset.page || (mode === "room" && control.dataset.page === "online") ||
-      (mode === "playing" && control.dataset.page === "local") || (mode === "archive" && control.dataset.page === "history");
+      (mode === "drill" && control.dataset.page === "training") || (mode === "playing" && control.dataset.page === "local") || (mode === "archive" && control.dataset.page === "history");
     if (active) control.setAttribute("aria-current", "page");
     else control.removeAttribute("aria-current");
   }
   drawBoard();
   playerRows();
-  if (game) renderRoom();
+  if (game && mode !== "drill") renderRoom();
   if (mode === "history") renderHistory();
   $("#board-status").textContent = mode === "editor" ? colors[editor.data.turn] + "先走" : !game ? "标准开局" : replay !== null ?
     "复盘 · " + (viewPly() === 0 ? "起始局面" : record[viewPly() - 1].san) : game.finished ? resultTitle(game.result) :
@@ -545,7 +553,7 @@ function setReplay(ply, manual = true) {
 }
 
 function persistLocal() {
-  if (!localGame || localGame.mode === "analysis") return;
+  if (!localGame || ["analysis", "drill"].includes(localGame.mode)) return;
   const { thinking, engineFailed, ...saved } = localGame;
   put("local", saved);
   if (saved.finished) {
@@ -591,6 +599,7 @@ function endLocal(result, reason) {
   localGame.result = result;
   localGame.finished = Date.now();
   localGame.reason = reason;
+  if (mode === "drill") training.finished(result, reason, localGame);
   persistLocal();
   render();
 }
@@ -605,11 +614,13 @@ function commitLocal(uci) {
   else if (turnBoard.isStalemate()) endLocal("1/2-1/2", "逼和");
   else if (turnBoard.isInsufficientMaterial()) endLocal("1/2-1/2", "子力不足");
   else if (Number(turnBoard.fen().split(" ")[4]) >= 150 || repetitions >= 5) endLocal("1/2-1/2", "自动和棋");
+  else if (mode === "drill" && (turnBoard.isDrawByFiftyMoves() || repetitions >= 3)) endLocal("1/2-1/2", "规则和棋");
   else if (localGame.limit && record.length >= localGame.limit) {
     localGame.moves.pop();
     updateBoard();
     alertUser("这步没有将杀，试试另一招。");
   }
+  if (mode === "drill" && !localGame.finished) training.afterMove(turnBoard, localGame);
   persistLocal();
   render();
 }
@@ -1187,6 +1198,33 @@ $("#editor-launch").onclick = async event => {
   } catch (error) { editorMessage(error.message); }
   finally { button.disabled = false; }
 };
+
+training = new Training({
+  get, put, render, board: () => turnBoard,
+  hint: fen => reviewEngine.search(fen, { ms: 650, position: enginePosition(record.length) }),
+  stopHint: () => { if (reviewEngine.request || reviewEngine.startup) reviewEngine.close(); },
+  finish: (result, reason) => {
+    if (!localGame || localGame.finished) return;
+    localGame.thinking = false;
+    playingEngine.close();
+    training.invalidateHint();
+    endLocal(result, reason);
+  },
+  start: (run, moves = []) => {
+    navigate("drill");
+    localGame = {
+      id: "drill-" + crypto.randomUUID(), mode: "drill", fen: run.fen, side: run.color, moves,
+      level: 20, result: "*", finished: null,
+      names: { [run.color]: get("name", "") || "棋手", [opponent(run.color)]: "Stockfish" },
+    };
+    resetView(run.color);
+    updateBoard();
+    render();
+    queueEngine();
+  },
+});
+$("#drill-retry").onclick = queueEngine;
+$("#training-method").onchange = event => visible($("#training-limit-label"), event.target.value === "challenge");
 
 const params = new URLSearchParams(location.search);
 if (params.has("room")) {
