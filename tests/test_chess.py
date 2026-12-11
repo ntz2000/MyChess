@@ -1,0 +1,237 @@
+"""End-to-end suite for the HTTP and WebSocket interfaces."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import sqlite3
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+from threading import Thread
+import unittest
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+import chess.pgn
+from io import StringIO
+from websockets.sync.client import connect
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ChessTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.db = Path(self.temp.name) / "test.sqlite3"
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            self.port = sock.getsockname()[1]
+        self.root = f"http://127.0.0.1:{self.port}"
+        self.white, self.black, self.watcher = (secrets.token_hex(32) for _ in range(3))
+        self.start_server()
+        self.addCleanup(self.stop_server)
+
+    def start_server(self, settings=None):
+        self.server = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "app:app", "--port", str(self.port),
+             "--log-level", "error", "--ws-max-size", "4096"],
+            cwd=ROOT, env={**os.environ, "CHESS_DB": str(self.db), **(settings or {})},
+        )
+        for _ in range(100):
+            try:
+                if self.req("/health")["ok"]:
+                    return
+            except URLError:
+                if self.server.poll() is not None:
+                    break
+                time.sleep(0.06)
+        self.stop_server()
+        self.fail("测试服务没有正常启动")
+
+    def stop_server(self):
+        if self.server.poll() is None:
+            self.server.terminate()
+            try:
+                self.server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.server.kill()
+                self.server.wait()
+
+    def req(self, path, token=None, body=None, status=200, extra_headers=None):
+        headers = {"Authorization": "Bearer " + (token or self.white), **(extra_headers or {})}
+        data = json.dumps(body).encode() if body is not None else None
+        if data:
+            headers["Content-Type"] = "application/json"
+        req = Request(self.root + "/api" + path, data=data, headers=headers)
+        try:
+            response = urlopen(req, timeout=2)
+        except HTTPError as error:
+            response = error
+        with response:
+            result = json.load(response)
+            self.assertEqual(response.status, status, msg=result)
+            return result
+
+    def open(self, **extra):
+        return self.req("/rooms", body={"name": "白棋", "color": "w", **extra}, status=201)
+
+    def join(self, state):
+        return self.req(f'/rooms/{state["code"]}/join', self.black, {"name": "黑棋"})
+
+    def act(self, state, token, action, status=200, **extra):
+        game = state["game"]
+        return self.req(f'/rooms/{state["code"]}/action', token, {
+            "action": action, "game": game["id"], "revision": game["revision"], **extra,
+        }, status)
+
+    def moves(self, state, *uci):
+        token_for = {"w": self.white, "b": self.black}
+        for move in uci:
+            state = self.act(state, token_for[state["game"]["turn"]], "move", uci=move)
+        return state
+
+    def test_room_realtime_reconnect_and_role_permissions(self):
+        room = self.open()
+        self.assertEqual(room["minutes"], 0)
+        self.assertFalse(room["game"]["active"])
+        with connect(f'ws://127.0.0.1:{self.port}/ws/{room["code"]}') as ws:
+            ws.send(json.dumps({"token": self.white}))
+            self.assertTrue(json.loads(ws.recv(timeout=2))["online"]["w"])
+            start = self.join(room)
+            self.assertTrue(json.loads(ws.recv(timeout=2))["game"]["active"])
+            self.assertEqual(start["role"], "b")
+            self.req(f'/rooms/{room["code"]}/join', self.watcher, {"name": "旁观者"}, status=409)
+            self.act(start, self.watcher, "move", status=403, uci="e2e4")
+            self.act(start, self.black, "move", status=409, uci="e7e5")
+            self.act(start, self.white, "move", status=422, uci="e2e5")
+            played = self.moves(start, "e2e4")
+            self.assertEqual(json.loads(ws.recv(timeout=2))["game"]["moves"], ["e2e4"])
+            self.act(start, self.white, "move", status=409, uci="d2d4")
+        self.stop_server()
+        self.start_server()
+        resumed = self.req(f'/rooms/{room["code"]}')
+        self.assertEqual(resumed["role"], "w")
+        self.assertEqual(resumed["game"]["id"], played["game"]["id"])
+        self.assertEqual(resumed["game"]["moves"], ["e2e4"])
+
+    def test_clock_undo_draw_chat_review_rematch_and_pgn(self):
+        state = self.join(self.open(minutes=2, increment=3))
+        self.assertLessEqual(state["game"]["clock"]["w"], 120000)
+        state = self.moves(state, "e2e4")
+        self.assertGreater(state["game"]["clock"]["w"], 122000)
+        state = self.act(state, self.black, "chat", body="你好")
+        self.assertEqual(state["messages"][0]["body"], "你好")
+        state = self.act(state, self.black, "propose", kind="undo")
+        state = self.act(state, self.white, "answer", accepted=True)
+        self.assertEqual(state["game"]["moves"], [])
+        self.assertLessEqual(state["game"]["clock"]["w"], 120000)
+        state = self.moves(state, "d2d4", "d7d5")
+        state = self.act(state, self.white, "propose", kind="draw")
+        state = self.act(state, self.black, "answer", accepted=True)
+        self.assertEqual(state["game"]["result"], "1/2-1/2")
+        state = self.act(state, self.white, "review", ply=1)
+        self.assertEqual(state["game"]["review"], 1)
+        record = self.req("/history")[0]
+        self.assertEqual(record["side"], "w")
+        self.assertEqual(list(chess.pgn.read_game(StringIO(record["pgn"])).mainline_moves()),
+                         [chess.Move.from_uci("d2d4"), chess.Move.from_uci("d7d5")])
+        state = self.act(state, self.white, "propose", kind="rematch")
+        switched = self.act(state, self.black, "answer", accepted=True)
+        self.assertEqual(switched["role"], "w")
+        self.assertEqual(switched["game"]["moves"], [])
+        self.assertNotEqual(switched["game"]["id"], record["id"])
+
+    def expire(self, room):
+        with sqlite3.connect(self.db) as conn:
+            conn.execute("UPDATE rooms SET data=json_set(data,'$.game.started',0) WHERE code=?", (room["code"],))
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            for game in self.req("/history"):
+                if game["id"] == room["game"]["id"]:
+                    return game
+            time.sleep(0.1)
+        self.fail("后台未归档已超时的棋局")
+
+    def test_clock_expires_without_connected_clients(self):
+        state = self.join(self.open(minutes=1))
+        self.assertEqual(self.expire(state)["result"], "0-1")
+
+    def test_clock_expiry_when_winner_has_only_king(self):
+        state = self.join(self.open(minutes=1, fen="7k/8/8/8/8/8/6r1/K7 b - - 0 1"))
+        self.assertEqual(self.expire(state)["result"], "1/2-1/2")
+
+    def test_special_moves_and_checkmate(self):
+        ep = self.join(self.open())
+        ep = self.moves(ep, "e2e4", "a7a6", "e4e5", "d7d5", "e5d6")
+        self.assertEqual(ep["game"]["moves"][-1], "e5d6")
+
+        castles = self.join(self.open(fen="r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"))
+        castles = self.moves(castles, "e1g1", "e8c8")
+        self.assertEqual(castles["game"]["moves"], ["e1g1", "e8c8"])
+
+        promotion = self.join(self.open(fen="7k/P7/8/8/8/8/8/7K w - - 0 1"))
+        promotion = self.moves(promotion, "a7a8q")
+        self.assertEqual(promotion["game"]["moves"], ["a7a8q"])
+
+        mate = self.moves(self.join(self.open()), "f2f3", "e7e5", "g2g4", "d8h4")
+        self.assertEqual(mate["game"]["reason"], "checkmate")
+        self.assertEqual(mate["game"]["result"], "0-1")
+
+    def test_draw_claim_and_resignation(self):
+        threefold = self.join(self.open())
+        threefold = self.moves(threefold, *(["g1f3", "g8f6", "f3g1", "f6g8"] * 2))
+        claimed = self.act(threefold, self.white, "claim")
+        self.assertEqual(claimed["game"]["reason"], "draw_claim")
+        state = self.join(self.open())
+        ended = self.act(state, self.black, "resign")
+        self.assertEqual(ended["game"]["result"], "1-0")
+        self.assertEqual(ended["game"]["reason"], "resign")
+
+
+    def test_optional_explainer_with_compatible_api(self):
+        requests = []
+
+        class Model(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                requests.append((self.path, self.headers.get("Authorization"), body))
+                response = json.dumps({"choices": [{"message": {"content": "白方可以先走 e4。"}}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(response)
+
+            def log_message(self, *args):
+                pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Model) as model:
+            thread = Thread(target=model.serve_forever, daemon=True)
+            thread.start()
+            try:
+                self.stop_server()
+                self.start_server({
+                    "CHESS_LLM_BASE_URL": f"http://127.0.0.1:{model.server_port}/v1",
+                    "CHESS_LLM_MODEL": "test-model", "CHESS_LLM_API_KEY": "test-key",
+                    "CHESS_LLM_ACCESS_CODE": "test-access",
+                })
+                self.assertEqual(self.req("/config"), {"explain": True})
+                body = {"fen": chess.STARTING_FEN, "pv": ["e2e4", "e7e5"], "score": 23}
+                self.req("/explain", body=body, status=403)
+                outcome = self.req("/explain", body=body, extra_headers={"X-Chess-Access": "test-access"})
+                self.assertEqual(outcome["text"], "白方可以先走 e4。")
+                path, key, sent = requests.pop()
+                self.assertEqual(path, "/v1/chat/completions")
+                self.assertEqual(key, "Bearer test-key")
+                self.assertEqual(sent["model"], "test-model")
+                self.assertIn("e4 e5", sent["messages"][0]["content"])
+            finally:
+                model.shutdown()
+                thread.join()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17201c">
+  <meta name="description" content="静棋，与棋友在线对弈，或在同一块棋盘上练习。">
+  <title>静棋 · 国际象棋</title>
+  <link rel="icon" href="/static/icon-192.png">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <button class="brand" id="home" aria-label="静棋首页"><span class="brand-mark" aria-hidden="true">♞</span><span>静棋 <small>QUIET CHESS</small></span></button>
+      <nav class="nav" aria-label="游戏模式">
+        <button data-page="online" aria-current="page">在线对弈</button>
+        <button data-page="local">单机练习</button>
+        <button data-page="history">我的棋谱</button>
+      </nav>
+      <div class="settings">
+        <button id="sound" class="icon-button" aria-label="切换音效" title="切换音效" aria-pressed="false">♪</button>
+        <button id="theme" class="icon-button" aria-label="切换深浅色" title="切换深浅色">☼</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="game-area" aria-label="国际象棋棋盘">
+      <div id="far-player" class="player"></div>
+      <div class="board-frame">
+        <div id="board" class="board" role="group" aria-label="棋盘"></div>
+        <dialog id="promotion" class="promotion">
+          <form method="dialog">
+            <h2>选择升变棋子</h2>
+            <div class="promotion-picks"></div>
+            <button class="text-button" value="">取消</button>
+          </form>
+        </dialog>
+      </div>
+      <div id="near-player" class="player"></div>
+      <div class="board-tools">
+        <div id="board-status" class="board-status" aria-live="polite"></div>
+        <div class="board-view">
+          <button id="palette" class="text-button" type="button">棋盘配色</button>
+          <button id="flip" class="text-button" type="button">翻转棋盘</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="对弈和棋谱">
+      <section id="lobby" class="panel">
+        <div class="panel-heading">
+          <span class="section-tag">PLAY ONLINE</span>
+          <h1>和朋友下一局</h1>
+          <p>创建房间，发一个链接，即可对弈。</p>
+        </div>
+        <form id="create" class="form-stack">
+          <label>我的昵称<input name="name" maxlength="24" placeholder="棋友" autocomplete="nickname"></label>
+          <div class="form-row">
+            <label>执棋颜色<select name="color"><option value="random">随机</option><option value="w">白方</option><option value="b">黑方</option></select></label>
+            <label>时间设置<select name="time"><option value="0">不限时</option><option value="3">3 分钟</option><option value="5">5 分钟</option><option value="10">10 分钟</option><option value="15">15 分钟</option><option value="custom">自定义</option></select></label>
+          </div>
+          <div id="clock-fields" class="form-row" hidden>
+            <label>每方分钟<input name="minutes" type="number" min="1" max="180" value="10" required></label>
+            <label>每步加秒<input name="increment" type="number" min="0" max="120" value="0" required></label>
+          </div>
+          <details class="details">
+            <summary>自定义起始局面</summary>
+            <label class="visually-hidden" for="room-fen">FEN</label>
+            <input id="room-fen" name="fen" maxlength="120" placeholder="粘贴 FEN" spellcheck="false">
+          </details>
+          <button class="primary" type="submit">创建房间</button>
+        </form>
+        <form id="join-code" class="join-box">
+          <label for="code-input">加入房间</label>
+          <div class="inline-form"><input id="code-input" name="code" placeholder="输入 7 位房间码" maxlength="7" required spellcheck="false" autocapitalize="characters"><button type="submit" class="secondary">进入</button></div>
+        </form>
+        <button id="resume-online" class="text-button resume-online" type="button" hidden>返回上个房间</button>
+      </section>
+
+      <section id="practice" class="panel" hidden>
+        <div class="panel-heading"><span class="section-tag">PRACTICE</span><h1>单机练习</h1><p>同屏双人、Stockfish 对弈与残局练习。</p></div>
+        <form id="local-form" class="form-stack">
+          <label>模式<select name="mode"><option value="human">同屏双人</option><option value="engine">挑战电脑</option><option value="puzzle">残局练习</option></select></label>
+          <div id="engine-options" class="form-row" hidden>
+            <label>执棋颜色<select name="side"><option value="w">白方</option><option value="b">黑方</option><option value="random">随机</option></select></label>
+            <label>电脑难度<select name="level"><option value="0">入门</option><option value="6">休闲</option><option value="12">进阶</option><option value="20">最强</option></select></label>
+          </div>
+          <label id="puzzle-options" hidden>选择残局<select name="puzzle"></select></label>
+          <label id="local-fen-label">起始局面<input name="fen" maxlength="120" placeholder="标准开局，也可粘贴 FEN" spellcheck="false"></label>
+          <button type="submit" class="primary">开始练习</button>
+          <button type="button" id="resume-local" class="secondary" hidden>继续上次练习</button>
+        </form>
+      </section>
+
+      <section id="room" class="panel room-panel" hidden>
+        <div class="panel-heading room-heading">
+          <div class="room-top"><span id="room-meta" class="section-tag"></span><button id="leave" class="text-button" type="button">返回</button></div>
+          <h1 id="room-title"></h1><p id="room-description"></p>
+        </div>
+        <div id="invite" class="invite" hidden>
+          <div class="invite-code"><span>房间码</span><code id="room-code"></code></div>
+          <button id="copy-link" class="secondary" type="button">复制邀请</button>
+          <button id="copy-watch" class="text-button" type="button">观战链接</button>
+        </div>
+        <form id="take-seat" class="inline-form seat-form" hidden>
+          <input name="name" aria-label="我的昵称" placeholder="我的昵称" maxlength="24" autocomplete="nickname">
+          <button type="submit" class="primary">入座</button>
+        </form>
+        <div id="actions" class="actions"></div>
+        <div id="proposal" class="proposal" hidden></div>
+        <div class="inner-tabs" aria-label="棋局信息">
+          <button data-tab="moves" aria-pressed="true">棋谱</button>
+          <button data-tab="chat" aria-pressed="false" hidden>聊天</button>
+          <button data-tab="review" aria-pressed="false">分析</button>
+        </div>
+        <section id="moves-panel">
+          <div class="moves-head"><span>回合</span><span>白方</span><span>黑方</span></div>
+          <div id="move-list" class="move-list"></div>
+          <div class="replay-controls">
+            <div class="replay-buttons">
+              <button data-replay="start" aria-label="起始局面" title="起始局面">⏮</button>
+              <button data-replay="previous" aria-label="上一步" title="上一步">‹</button>
+              <button data-replay="next" aria-label="下一步" title="下一步">›</button>
+              <button data-replay="latest" aria-label="最新局面" title="最新局面">⏭</button>
+            </div>
+            <button id="pgn" class="text-button" type="button">下载 PGN</button>
+          </div>
+          <div id="sync-review" class="sync-review" hidden>
+            <label><input id="follow-review" type="checkbox"> 跟随共享复盘</label>
+            <button id="share-position" class="text-button" type="button">共享当前位置</button>
+          </div>
+        </section>
+        <section id="chat-panel" hidden>
+          <div id="chat-log" class="chat-log"></div>
+          <form id="chat-form" class="inline-form">
+            <input name="body" aria-label="聊天消息" maxlength="280" placeholder="和棋友说点什么" required>
+            <button type="submit" class="secondary">发送</button>
+          </form>
+        </section>
+        <section id="review-panel" hidden>
+          <p id="review-note"></p>
+          <div class="analysis-tools">
+            <button id="analyze" class="primary" type="button">分析当前局面</button>
+            <button id="analyze-all" class="secondary" type="button">分析整局</button>
+          </div>
+          <div id="analysis-summary" class="analysis-summary" aria-live="polite"></div>
+          <div id="evaluation-chart" class="evaluation-chart"></div>
+          <form id="explain-form" class="inline-form" hidden>
+            <input name="access" type="password" placeholder="讲棋访问码" aria-label="讲棋访问码" autocomplete="off" required>
+            <button class="secondary" type="submit">AI 讲棋</button>
+          </form>
+          <p id="explanation" class="explanation" hidden></p>
+        </section>
+      </section>
+
+      <section id="history" class="panel" hidden>
+        <div class="panel-heading"><span class="section-tag">YOUR GAMES</span><h1>我的棋谱</h1><p>已结束的联机对局与本机练习。</p></div>
+        <div class="stats" id="stats"></div>
+        <div class="history-list" id="history-list"></div>
+      </section>
+    </aside>
+
+    <footer class="footer"><span>静棋 · 国际象棋</span><span id="footer-status">同一块棋盘，一局好棋。</span></footer>
+  </main>
+  <dialog id="share-dialog" class="share-dialog">
+    <form method="dialog"><h2>分享房间链接</h2><input id="share-url" aria-label="房间链接" readonly><button class="primary">完成</button></form>
+  </dialog>
+  <div id="notice" class="notice" role="status" hidden></div>
+</body>
+</html>
