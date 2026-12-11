@@ -170,3 +170,12 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 @keyframes enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important}}
 @media(max-width:790px){.landing h1{font-size:1.75rem;margin-bottom:12px}.home-actions button{min-height:40px}}
+
+.board{position:relative}
+.square{touch-action:none}
+.square.movable{cursor:grab}
+.piece-layer{position:absolute;inset:0;pointer-events:none;z-index:4}
+.board-piece{position:absolute;width:12.5%;height:12.5%;padding:.38%;pointer-events:none;user-select:none}
+.board-piece.dragging{z-index:6;will-change:transform}
+.board-piece.vanishing{z-index:1}
+.square.target.capture::after{border-width:clamp(2px,.6cqw,5px)}

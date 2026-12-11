@@ -1,5 +1,6 @@
 import { Chess } from "./vendor/chess.js";
 import { Engine } from "./engine.js";
+import { BoardMotion, motionDuration } from "./board-motion.js";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -45,13 +46,16 @@ let reconnectTimer;
 let connected = false;
 let receivedAt = 0;
 let selected = null;
-let dragFrom = null;
+let pointer = null;
+let suppressClick = false;
+let speed = get("motion", "normal");
+const boardMotion = new BoardMotion($("#board"));
+const dragReturn = () => boardMotion.cancelDrag(Math.min(135, motionDuration(speed)));
 let replay = null;
 let turnBoard = new Chess();
 let positions = [turnBoard.fen()];
 let record = [];
 let boardOrder = [];
-let layoutSide = "w";
 let orientation = "w";
 let tab = "moves";
 let pendingMove = false;
@@ -163,8 +167,8 @@ function stopShared() {
 }
 
 function resetView(side = "w") {
-  layoutSide = side;
   orientation = side;
+  boardMotion.frame = null;
   selected = null;
   replay = null;
   follow = false;
@@ -316,6 +320,7 @@ function makeBoard() {
     element.tabIndex = index === 0 ? 0 : -1;
     return element;
   }));
+  boardMotion.mount(boardOrder);
 }
 
 function drawBoard() {
@@ -326,8 +331,8 @@ function drawBoard() {
   const targets = new Set(legal.map(move => move.to));
   const checked = board.isCheck() ? board.findPiece({ color: board.turn(), type: "k" })[0] : null;
   const moving = canMove();
-  [...$("#board").children].forEach((button, index) => {
-    const square = boardOrder[index];
+  boardOrder.forEach((square, index) => {
+    const button = $("#board").children[index];
     const piece = board.get(square);
     const dark = (square.charCodeAt(0) - 97 + Number(square[1])) % 2 === 1;
     const target = targets.has(square);
@@ -335,14 +340,14 @@ function drawBoard() {
       square === last?.from || square === last?.to ? "last" : "", square === selected ? "pick" : "",
       target ? "target" : "", target && legal.some(move => move.to === square && move.captured) ? "capture" : "",
     ].filter(Boolean).join(" ");
-    button.draggable = Boolean(moving && piece && piece.color === board.turn());
+    button.classList.toggle("movable", Boolean(moving && piece && piece.color === board.turn()));
     button.setAttribute("aria-label", square + (piece ? " " + colors[piece.color] + pieceName[piece.type] : " 空格") +
       (target ? "，可落子" : ""));
     button.setAttribute("aria-pressed", square === selected);
-    html(button, (piece ? pieceImage(piece.color, piece.type) : "") +
-      (index % 8 === 0 ? '<span class="coord rank" aria-hidden="true">' + square[1] + "</span>" : "") +
+    html(button, (index % 8 === 7 ? '<span class="coord rank" aria-hidden="true">' + square[1] + "</span>" : "") +
       (index >= 56 ? '<span class="coord file" aria-hidden="true">' + square[0] + "</span>" : ""));
   });
+  boardMotion.draw(board, getGame()?.id ?? mode, viewPly(), record, motionDuration(speed));
 }
 
 function selectSquare(square) {
@@ -361,7 +366,7 @@ function selectSquare(square) {
 function requestMove(from, to) {
   if (!canMove() || !from || from === to) return;
   const choices = turnBoard.moves({ square: from, verbose: true }).filter(move => move.to === to);
-  if (!choices.length) { selected = null; drawBoard(); return; }
+  if (!choices.length) { selected = null; dragReturn(); drawBoard(); return; }
   if (!choices[0].promotion) { submitMove(from + to); return; }
   const dialog = $("#promotion");
   const side = turnBoard.turn();
@@ -380,6 +385,7 @@ async function submitMove(uci) {
     drawBoard();
     await send("move", { uci });
     pendingMove = false;
+    dragReturn();
     drawBoard();
   } else {
     commitLocal(uci);
@@ -956,12 +962,18 @@ $("#settings-open").onclick = $("#palette").onclick = () => {
   $("#appearance").value = document.documentElement.dataset.theme;
   $("#board-theme").value = document.documentElement.dataset.palette;
   $("#sound-setting").checked = soundEnabled;
+  $("#motion-setting").value = speed;
   $("#preferences").showModal();
 };
 $("#appearance").onchange = event => setTheme(event.target.value);
 $("#board-theme").onchange = event => {
   document.documentElement.dataset.palette = event.target.value;
   put("palette", event.target.value);
+};
+$("#motion-setting").onchange = event => {
+  speed = event.target.value;
+  put("motion", speed);
+  if (!motionDuration(speed)) boardMotion.finish();
 };
 $("#sound-setting").onchange = () => $("#sound").click();
 $("#leave").onclick = () => navigate(mode === "playing" ? "local" : mode === "archive" ? "history" : "online");
@@ -993,11 +1005,13 @@ $("#promotion").onclose = event => {
   if (value && promotionContext?.id === getGame()?.id && promotionContext?.count === record.length) {
     submitMove(promotionContext.from + promotionContext.to + value);
   }
+  else dragReturn();
   promotionContext = null;
 };
 
 const boardEl = $("#board");
 boardEl.onclick = event => {
+  if (suppressClick) { suppressClick = false; return; }
   const square = event.target.closest("[data-square]");
   if (square) selectSquare(square.dataset.square);
 };
@@ -1012,28 +1026,41 @@ boardEl.onkeydown = event => {
   boardEl.children[next].tabIndex = 0;
   boardEl.children[next].focus();
 };
-boardEl.ondragstart = event => {
-  const square = event.target.closest("[data-square]");
-  if (!square?.draggable || !canMove()) { event.preventDefault(); return; }
-  dragFrom = square.dataset.square;
-  selected = dragFrom;
-  event.dataTransfer.effectAllowed = "move";
-  event.dataTransfer.setData("text/plain", dragFrom);
-  drawBoard();
+boardEl.onpointerdown = event => {
+  suppressClick = false;
+  const square = event.target.closest(".movable");
+  if (!square || event.button !== 0 || !event.isPrimary) return;
+  pointer = { id: event.pointerId, square: square.dataset.square, x: event.clientX, y: event.clientY };
+  square.setPointerCapture(event.pointerId);
 };
-boardEl.ondragover = event => {
-  if (!dragFrom) return;
-  event.preventDefault();
-  event.dataTransfer.dropEffect = "move";
+boardEl.onpointermove = event => {
+  if (event.pointerId !== pointer?.id) return;
+  if (!pointer.started && Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 5) {
+    pointer.started = true;
+    selected = pointer.square;
+    boardMotion.beginDrag(pointer.square, pointer.x, pointer.y);
+    drawBoard();
+  }
+  if (pointer.started) boardMotion.moveDrag(event.clientX, event.clientY);
 };
-boardEl.ondrop = event => {
-  const target = event.target.closest("[data-square]");
-  if (!dragFrom || !target) return;
-  event.preventDefault();
-  requestMove(dragFrom, target.dataset.square);
-  dragFrom = null;
+boardEl.onpointerup = event => {
+  if (event.pointerId !== pointer?.id) return;
+  const from = pointer.square;
+  const started = pointer.started;
+  pointer = null;
+  if (!started) return;
+  suppressClick = true;
+  const to = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-square]")?.dataset.square;
+  if (!to || from === to || !canMove() || !boardMotion.drag) { dragReturn(); return; }
+  boardMotion.drag.released = true;
+  requestMove(from, to);
 };
-boardEl.ondragend = () => { dragFrom = null; };
+boardEl.onpointercancel = boardEl.onlostpointercapture = event => {
+  if (event.pointerId === pointer?.id) {
+    pointer = null;
+    dragReturn();
+  }
+};
 for (const control of $$("[data-page]")) control.onclick = () => navigate(control.dataset.page);
 for (const control of $$("[data-tab]")) control.onclick = () => { tab = control.dataset.tab; render(); };
 for (const control of $$("[data-replay]")) {
