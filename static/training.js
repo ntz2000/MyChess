@@ -12,6 +12,19 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const depthNames = ["", "一步杀", "两步杀", "三步杀"];
 const mateFiles = ["mate1", "mate2", "mate3"];
+const dailyGroups = [...mateFiles, "king"];
+const dailyDefaults = { counts: [3, 3, 1, 1], difficulty: "" };
+const percent = (a, b) => b ? Math.round(a * 100 / b) + "%" : "—";
+
+function localDay(date = new Date()) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+}
+
+function hash(text) {
+  let code = 2166136261;
+  for (const character of text) code = Math.imul(code ^ character.codePointAt(0), 16777619);
+  return code >>> 0;
+}
 const lineFrom = tree => Object.entries(tree).reduce((line, [move, children]) => {
   const candidate = [move, ...lineFrom(children)];
   return line.length >= candidate.length ? line : candidate;
@@ -51,13 +64,40 @@ export class Training {
   pool = [];
   current = null;
   loading = 0;
+  queue = [];
+  batch = {};
+  cursor = 0;
+  quantity = 0;
 
   constructor(host) {
     this.host = host;
     this.records = host.get("training-progress", {});
     $("#training-start").onclick = () => this.startSelected();
     $("#drill-hint").onclick = () => this.hint();
-    $("#drill-restart").onclick = () => this.launch(this.current.item);
+    $("#drill-restart").onclick = () => {
+      if (!this.current.finished) this.host.finish("*", "重新开始");
+      this.launch(this.current.item);
+    };
+    $("#drill-prev").onclick = () => this.step(-1);
+    $("#drill-next").onclick = () => this.step(1);
+    $("#drill-skip").onclick = () => { this.host.finish("*", "跳过"); this.step(1); };
+    $("#drill-favorite").onclick = () => this.toggleFavorite();
+    $("#training-resume").onclick = () => this.resume().catch(host.report);
+    $("#drill-errors").onclick = () => { $("#training-category").value = "errors"; host.center(); };
+    $("#daily-settings").onsubmit = event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const config = { counts: dailyGroups.map(group => Number(data.get(group))), difficulty: data.get("difficulty") };
+      this.daily(config).then(() => {
+        host.put("daily-settings", config);
+        this.select();
+      }).catch(error => { $("#daily-error").textContent = error.message; });
+    };
+    $("#training-category-list").onclick = event => {
+      const category = event.target.closest("[data-training-category]")?.dataset.trainingCategory;
+      if (category) { $("#training-category").value = category; this.select(); }
+    };
     $("#drill-stop").onclick = () => {
       this.host.finish("*", "主动结束");
     };
@@ -80,7 +120,88 @@ export class Training {
   }
 
   async enter() {
+    const resume = this.host.get("training-session");
+    $("#training-resume").hidden = !resume;
+    $("#training-resume").textContent = resume?.run.finished ? "查看上次训练" : "继续上次训练";
+    const config = this.host.get("daily-settings", dailyDefaults);
+    const form = $("#daily-settings");
+    dailyGroups.forEach((group, i) => { form.elements[group].value = config.counts[i]; });
+    form.elements.difficulty.value = config.difficulty;
     await this.select();
+  }
+
+  async metadata() {
+    return [...await this.load("index"), ...this.personal()];
+  }
+
+  async materialize(entries) {
+    const names = [...new Set(entries.map(item => item.file).filter(Boolean))];
+    const data = [...(await Promise.all(names.map(name => this.load(name)))).flat(), ...this.personal()];
+    const items = new Map(data.map(item => [item.id, item]));
+    return entries.map(item => items.get(item.id)).filter(Boolean);
+  }
+
+  async daily(update) {
+    const date = localDay();
+    const active = this.host.get("daily-list");
+    const metadata = await this.metadata();
+    if (!update && active?.date === date) return active.ids.map(id => metadata.find(item => item.id === id)).filter(Boolean);
+    const config = update || this.host.get("daily-settings", dailyDefaults);
+    if (!config.counts.some(Boolean)) throw new Error("每天至少选择一道题。");
+    const selected = dailyGroups.flatMap((group, index) => {
+      const candidates = metadata.filter(item => (item.group === group || item.type === group) &&
+        (!config.difficulty || config.difficulty === item.difficulty));
+      if (candidates.length < config.counts[index]) {
+        throw new Error((trainingGroups[group] || "基础杀王") + "在所选难度只有 " + candidates.length + " 道题。");
+      }
+      return candidates.sort((a, b) => hash(date + a.id) - hash(date + b.id) || a.id.localeCompare(b.id)).slice(0, config.counts[index]);
+    });
+    this.host.put("daily-list", { date, ids: selected.map(item => item.id) });
+    $("#daily-error").textContent = "";
+    return selected;
+  }
+
+  stats(items) {
+    const attempted = items.filter(item => this.records[item.id]?.attempts);
+    return {
+      completed: items.filter(item => this.records[item.id]?.completed).length,
+      first: percent(attempted.filter(item => this.records[item.id].first).length, attempted.length),
+    };
+  }
+
+  streak() {
+    const days = this.host.get("training-days", []);
+    const date = new Date();
+    if (!days.includes(localDay(date))) date.setDate(date.getDate() - 1);
+    let count = 0;
+    while (days.includes(localDay(date))) {
+      count++;
+      date.setDate(date.getDate() - 1);
+    }
+    return count;
+  }
+
+  renderCenter(items) {
+    const groups = Object.entries(trainingGroups).filter(([group]) => group !== "tactics");
+    groups.unshift(["king", "基础杀王"], ["pawn", "兵残局"], ["tactics", "战术主题练习"],
+      ["daily", "每日练习"], ["favorites", "我的收藏"], ["errors", "错题重练"]);
+    const favorites = this.host.get("training-favorites", []);
+    const daily = this.host.get("daily-list");
+    const counts = items.reduce((sum, item) => sum + (this.records[item.id]?.attempts || 0), 0);
+    $("#training-stats").textContent = "累计 " + counts + " 次练习 · 连续 " + this.streak() + " 天";
+    $("#training-category-list").replaceChildren(...groups.map(([group, title]) => {
+      const list = items.filter(item => item.group === group || item.type === group ||
+        (group === "tactics" && item.type === "mate") || (group === "favorites" && favorites.includes(item.id)) ||
+        (group === "errors" && this.records[item.id]?.wrong) ||
+        (group === "daily" && daily?.date === localDay() && daily.ids.includes(item.id)));
+      const { completed, first } = this.stats(list);
+      const button = text("button", title, "training-category");
+      button.type = "button";
+      button.dataset.trainingCategory = group;
+      button.setAttribute("aria-pressed", $("#training-category").value === group);
+      button.append(text("small", list.length + " 题 · 完成 " + completed + " · 首次 " + first));
+      return button;
+    }));
   }
 
   personal() {
@@ -99,11 +220,16 @@ export class Training {
     $("#training-start").disabled = true;
     $("#training-load").textContent = "正在载入局面…";
     try {
-      const tactics = mateFiles.includes(category) || category === "tactics";
-      const candidates = category === "personal" ? this.personal() : tactics ?
-        (await Promise.all((category === "tactics" ? mateFiles : [category]).map(file => this.load(file)))).flat() :
-        (await this.load("endgames")).filter(item => item.group === category);
+      const metadata = await this.metadata();
+      const favorites = this.host.get("training-favorites", []);
+      const candidates = category === "daily" ? await this.daily() : metadata.filter(item =>
+        item.group === category || item.type === category || (category === "tactics" && item.type === "mate") ||
+        (category === "favorites" && favorites.includes(item.id)) || (category === "errors" && this.records[item.id]?.wrong));
       if (loading !== this.loading) return;
+      $("#daily-options").hidden = category !== "daily";
+      $("#training-filters").hidden = category === "daily";
+      $("#training-sequence").hidden = category === "daily";
+      this.renderCenter(metadata);
       const themes = $("#training-theme");
       const previous = themes.value;
       const names = [...new Set(candidates.flatMap(item => item.themes))].sort((a, b) => a.localeCompare(b, "zh-CN"));
@@ -111,7 +237,7 @@ export class Training {
       themes.value = names.includes(previous) ? previous : "";
       const level = $("#training-difficulty").value;
       const side = $("#training-filter-side").value;
-      const pool = candidates.filter(item => (!level || item.difficulty === level) &&
+      const pool = category === "daily" ? candidates : candidates.filter(item => (!level || item.difficulty === level) &&
         (!themes.value || item.themes.includes(themes.value)) && (!side || item.side === side));
       this.pool = pool;
       this.fillPositions(pool);
@@ -124,8 +250,9 @@ export class Training {
     $("#training-position").replaceChildren(...pool.map((item, index) => new Option(
       (index + 1) + " · " + item.title + (item.goal === "draw" ? " · 守和" : item.goal === "win" ? " · 获胜" : ""), item.id)));
     $("#training-start").disabled = !pool.length;
-    const completed = pool.filter(item => this.records[item.id]?.completed).length;
-    $("#training-load").textContent = pool.length ? completed + " / " + pool.length + " 已完成" : "这个类别还没有局面。";
+    const { completed, first } = this.stats(pool);
+    $("#training-load").textContent = pool.length ? completed + " / " + pool.length + " 已完成 · 首次正确率 " + first :
+      "当前类别与筛选没有匹配的局面。";
   }
 
   settings() {
@@ -136,9 +263,79 @@ export class Training {
     };
   }
 
-  startSelected() {
-    const item = this.pool.find(puzzle => puzzle.id === $("#training-position").value);
-    if (item) this.launch(item, this.settings());
+  async startSelected() {
+    const button = $("#training-start");
+    const category = $("#training-category").value;
+    const guard = this.loading;
+    const selected = $("#training-position").value;
+    const settings = this.settings();
+    button.disabled = true;
+    try {
+      const daily = category === "daily";
+      const picks = [...this.pool];
+      const random = $("#training-order").value === "random";
+      if (random && !daily) {
+        for (let index = picks.length - 1; index > 0; index--) {
+          const j = Math.floor(Math.random() * (index + 1));
+          [picks[index], picks[j]] = [picks[j], picks[index]];
+        }
+      } else if (!daily) {
+        const index = picks.findIndex(item => item.id === selected);
+        if (index > 0) picks.push(...picks.splice(0, index));
+      }
+      const limit = daily ? picks.length : Number($("#training-quantity").value);
+      const chosen = picks.slice(0, limit);
+      const queue = await this.materialize(chosen);
+      if (guard !== this.loading || !this.host.inCenter() || !queue.length) return;
+      this.queue = queue;
+      this.batch = {};
+      this.cursor = daily ? Math.max(0, queue.findIndex(item => !this.records[item.id]?.completed)) : 0;
+      this.quantity = queue.length;
+      this.launch(queue[this.cursor], settings);
+    } catch (error) { this.host.report(error); }
+    finally { if (guard === this.loading) button.disabled = !this.pool.length; }
+  }
+
+  save(game) {
+    if (!this.current || !game) return;
+    const run = { ...this.current, elapsed: elapsed(this.current), since: null, pendingHint: false };
+    const { thinking, engineFailed, ...state } = game;
+    this.host.put("training-session", { run, state, cursor: this.cursor, batch: this.batch,
+      queue: this.queue.map(item => item.id) });
+  }
+
+  async resume() {
+    const saved = this.host.get("training-session");
+    if (!saved) return;
+    const guard = this.loading;
+    const metadata = await this.metadata();
+    const index = new Map(metadata.map(item => [item.id, item]));
+    const queue = await this.materialize(saved.queue.map(id => index.get(id)).filter(Boolean));
+    if (this.host.inCenter() && guard !== this.loading) return;
+    if (!this.host.inCenter() && !this.host.canRestore()) return;
+    this.queue = queue;
+    this.quantity = queue.length;
+    this.cursor = Math.max(0, queue.findIndex(item => item.id === saved.run.item.id));
+    this.batch = saved.batch;
+    this.current = { ...saved.run, since: saved.run.finished ? null : Date.now() };
+    this.host.start(this.current, saved.state.moves, saved.state);
+  }
+
+  step(offset) {
+    const index = this.cursor + offset;
+    if (!this.queue[index]) return;
+    if (!this.current.finished) this.host.finish("*", "中止练习");
+    this.cursor = index;
+    this.launch(this.queue[index]);
+  }
+
+  toggleFavorite() {
+    const favorites = new Set(this.host.get("training-favorites", []));
+    const id = this.current.item.id;
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    this.host.put("training-favorites", [...favorites]);
+    this.host.render();
   }
 
   launch(item, settings = this.current?.settings ?? this.settings()) {
@@ -160,9 +357,10 @@ export class Training {
     return this.current.item.type !== "mate" || Object.hasOwn(this.tree(game) || {}, uci);
   }
 
-  feedback(message, wrong, game) {
+  feedback(message, wrong) {
     this.current.feedback = message;
     this.current.errors += Number(wrong);
+    this.save(this.host.game());
     this.host.render();
   }
 
@@ -210,12 +408,38 @@ export class Training {
     const tally = this.records[run.item.id] ?? { attempts: 0, completed: 0, hints: 0, ms: 0 };
     tally.first ??= ok && !run.errors;
     tally.attempts++;
+    tally.wrong = !ok || run.errors > 0;
     tally.completed += Number(ok);
     tally.hints += run.hints;
     tally.ms += run.elapsed;
     tally.last = { ok, hints: run.hints, ms: run.elapsed, moves: this.playerMoves(game), reason, at: Date.now() };
     this.records[run.item.id] = tally;
+    this.batch[run.item.id] = { ...tally.last, first: ok && !run.errors, title: run.item.title, themes: run.item.themes };
+    const days = this.host.get("training-days", []);
+    if (!days.includes(localDay())) this.host.put("training-days", [...days, localDay()].slice(-4000));
     this.host.put("training-progress", this.records);
+  }
+
+  renderSummary() {
+    const entries = Object.values(this.batch);
+    const complete = entries.filter(entry => entry.ok);
+    const wrong = entries.filter(entry => !entry.first);
+    const box = $("#drill-summary");
+    const finished = this.current.finished && this.cursor === this.quantity - 1;
+    box.hidden = !finished;
+    $("#drill-errors").hidden = !finished || !wrong.length;
+    if (!finished) return;
+    const times = entries.reduce((sum, entry) => sum + entry.ms, 0);
+    const hints = entries.reduce((sum, entry) => sum + entry.hints, 0);
+    const themes = new Map();
+    for (const entry of wrong) for (const theme of entry.themes) themes.set(theme, (themes.get(theme) || 0) + 1);
+    const weak = [...themes].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([theme]) => theme);
+    const list = text("ul", "");
+    list.append(...wrong.map(entry => text("li", entry.title + " · " + entry.reason)));
+    box.replaceChildren(text("h2", "本组练习结果"),
+      text("p", "完成 " + complete.length + " / " + this.quantity + " · 首次正确率 " + percent(entries.length - wrong.length, entries.length)),
+      text("p", "平均 " + Math.round(times / Math.max(entries.length, 1) / 1000) + " 秒 · 提示 " + hints + " 次"));
+    if (weak.length) box.append(text("p", "可复习 " + weak.join("、")), list);
   }
 
   playerMoves(game) {
@@ -245,7 +469,7 @@ export class Training {
     $("#drill-feedback").textContent = run.feedback || "";
     $("#drill-goal").textContent = item.type === "mate" ? "在 " + item.mate + " 步内强制将杀。" : item.goal === "draw" ? "目标是守和。更好的实战结果也算完成。" :
       item.goal === "win" ? "目标是获胜。注意别把优势变成逼和。" : "自由探索这个自定义局面。";
-    $("#drill-count").textContent = "已用 " + this.playerMoves(game) + " 步" +
+    $("#drill-count").textContent = (this.quantity ? "第 " + (this.cursor + 1) + " / " + this.quantity + " 题 · " : "") + "已用 " + this.playerMoves(game) + " 步" +
       (run.settings.type === "challenge" && run.settings.limit ? " / " + run.settings.limit + " 步" : "");
     const lesson = $("#drill-lesson");
     lesson.hidden = !item.lesson || run.settings.type !== "lesson" || run.finished;
@@ -262,6 +486,13 @@ export class Training {
     }
     $("#drill-stop").hidden = run.finished;
     $("#drill-retry").hidden = !game.engineFailed || run.finished;
+    $("#drill-prev").disabled = this.cursor === 0;
+    $("#drill-next").disabled = !run.finished || this.cursor >= this.quantity - 1;
+    $("#drill-skip").hidden = run.finished;
+    const favorite = this.host.get("training-favorites", []).includes(item.id);
+    $("#drill-favorite").textContent = favorite ? "已收藏" : "收藏";
+    $("#drill-favorite").setAttribute("aria-pressed", favorite);
+    this.renderSummary();
   }
 
   async hint() {
@@ -271,6 +502,7 @@ export class Training {
     run.hints++;
     if (level === 1) {
       run.hintText = run.item.hint;
+      this.save(this.host.game());
       this.host.render();
       return;
     }
@@ -293,6 +525,7 @@ export class Training {
     } finally {
       if (this.current === run && run.pendingHint) {
         run.pendingHint = false;
+        this.save(this.host.game());
         this.host.render();
       }
     }

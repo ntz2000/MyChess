@@ -164,6 +164,11 @@ function resetView(side = "w") {
 }
 
 function navigate(next, { updateUrl = true } = {}) {
+  if (mode === "drill" && next !== "drill") training.save(localGame);
+  if (next === "daily") {
+    $("#training-category").value = "daily";
+    next = "training";
+  }
   stopShared();
   clearTimeout(defenseTimer);
   playingEngine.close();
@@ -609,7 +614,10 @@ function endLocal(result, reason) {
   localGame.result = result;
   localGame.finished = Date.now();
   localGame.reason = reason;
-  if (mode === "drill") training.finished(result, reason, localGame);
+  if (mode === "drill") {
+    training.finished(result, reason, localGame);
+    training.save(localGame);
+  }
   persistLocal();
   render();
 }
@@ -630,7 +638,10 @@ function commitLocal(uci) {
     updateBoard();
     alertUser("这步没有将杀，试试另一招。");
   }
-  if (mode === "drill" && !localGame.finished) training.afterMove(turnBoard, localGame);
+  if (mode === "drill" && !localGame.finished) {
+    training.afterMove(turnBoard, localGame);
+    training.save(localGame);
+  }
   persistLocal();
   render();
 }
@@ -1217,7 +1228,9 @@ $("#editor-launch").onclick = async event => {
 };
 
 training = new Training({
-  get, put, render, board: () => turnBoard, game: () => localGame,
+  get, put, render, report, board: () => turnBoard, game: () => localGame,
+  inCenter: () => mode === "training", canRestore: () => mode === "home" && new URLSearchParams(location.search).has("training"),
+  center: () => navigate("training"),
   hint: fen => reviewEngine.search(fen, { ms: 650, position: enginePosition(record.length) }),
   stopHint: () => { if (reviewEngine.request || reviewEngine.startup) reviewEngine.close(); },
   finish: (result, reason) => {
@@ -1228,15 +1241,18 @@ training = new Training({
     training.invalidateHint();
     endLocal(result, reason);
   },
-  start: (run, moves = []) => {
+  start: (run, moves = [], saved = {}) => {
     navigate("drill");
+    history.replaceState(null, "", "/?training=1");
     localGame = {
       id: "drill-" + crypto.randomUUID(), mode: "drill", fen: run.fen, side: run.color, moves,
-      level: 20, result: "*", finished: null,
+      level: 20,
       names: { [run.color]: get("name", "") || "棋手", [opponent(run.color)]: run.item.type === "mate" ? "题库防守" : "Stockfish" },
+      result: saved.result || "*", finished: saved.finished || null, reason: saved.reason,
     };
     resetView(run.color);
     updateBoard();
+    training.save(localGame);
     render();
     queueEngine();
   },
@@ -1248,7 +1264,21 @@ const params = new URLSearchParams(location.search);
 if (params.has("room")) {
   const room = params.get("room").toUpperCase();
   openRoom(room, params.get("watch") === "1").catch(report);
+} else if (params.has("training") && get("training-session")) {
+  training.resume().catch(error => { navigate("training"); report(error); });
 }
+window.addEventListener("pagehide", () => { if (mode === "drill") training.save(localGame); });
+document.addEventListener("visibilitychange", () => {
+  if (mode !== "drill" || training.current.finished) return;
+  const run = training.current;
+  if (document.hidden && run.since !== null) {
+    run.elapsed += Date.now() - run.since;
+    run.since = null;
+    training.save(localGame);
+  } else if (!document.hidden && run.since === null) {
+    run.since = Date.now();
+  }
+});
 render();
 if (navigator.onLine) {
   api("/config").then(config => { explainEnabled = config.explain; }).catch(() => {});

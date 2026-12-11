@@ -58,6 +58,7 @@
           <button data-local-mode="engine" class="secondary" type="button">挑战电脑</button>
           <button data-local-mode="human" class="secondary" type="button">本地双人</button>
           <button data-page="training" class="secondary" type="button">残局训练</button>
+          <button data-page="daily" class="secondary" type="button">每日练习</button>
           <button data-page="editor" class="secondary" type="button">自定义棋局</button>
           <button data-page="history" class="secondary" type="button">历史棋谱</button>
         </div>
@@ -107,21 +108,30 @@
       </section>
 
       <section id="training" class="panel" hidden>
-        <div class="panel-heading"><h1>训练中心</h1></div>
+        <div class="panel-heading"><h1>训练中心</h1><p id="training-stats"></p></div>
+        <div id="training-category-list" class="training-categories"></div>
+        <button id="training-resume" class="secondary" type="button" hidden>继续上次训练</button>
         <div class="form-stack">
           <label>练习类别<select id="training-category">
+            <option value="king">基础杀王</option><option value="pawn">兵残局</option><option value="daily">每日练习</option><option value="favorites">我的收藏</option><option value="errors">错题重练</option>
             <optgroup label="基础杀王"><option value="KQK">单后杀王</option><option value="KRK">单车杀王</option><option value="KRRK">双车杀王</option><option value="KBBK">双象杀王</option><option value="KQRK">后车杀王</option><option value="KBNK">马象杀王</option></optgroup>
             <optgroup label="兵残局"><option value="kpk">单兵与王</option><option value="key">关键格</option><option value="opposition">对王</option><option value="promotion">兵升变</option><option value="passer">通路兵</option><option value="rook-pawn">边兵残局</option><option value="rook-endgame">基础车兵残局</option></optgroup>
             <optgroup label="战术"><option value="mate1">一步杀</option><option value="mate2">两步杀</option><option value="mate3">三步杀</option><option value="tactics">战术主题练习</option></optgroup>
             <option value="personal">个人残局</option>
           </select></label>
-          <div class="form-row">
+          <div id="training-filters" class="form-row training-filters">
             <label>难度<select id="training-difficulty"><option value="">不限难度</option><option value="basic">基础</option><option value="intermediate">进阶</option><option value="advanced">挑战</option></select></label>
             <label>题库颜色<select id="training-filter-side"><option value="">黑白皆可</option><option value="w">白方</option><option value="b">黑方</option></select></label>
+            <label class="full-row">主题<select id="training-theme"><option value="">全部主题</option></select></label>
           </div>
-          <label>主题<select id="training-theme"><option value="">全部主题</option></select></label>
           <p id="training-load" class="training-note" role="status"></p>
-          <label>起始局面<select id="training-position"></select></label>
+          <div id="training-sequence" class="form-stack">
+            <label>起始局面<select id="training-position"></select></label>
+            <div class="form-row">
+              <label>出题顺序<select id="training-order"><option value="ordered">顺序练习</option><option value="random">随机练习</option></select></label>
+              <label>每组题量<select id="training-quantity"><option>1</option><option selected>5</option><option>10</option><option>20</option></select></label>
+            </div>
+          </div>
           <div class="form-row">
             <label>练习方式<select id="training-method"><option value="free">自由练习</option><option value="lesson">教学</option><option value="challenge">挑战</option></select></label>
             <label>执棋颜色<select id="training-color"><option value="original">题库原色</option><option value="w">白方</option><option value="b">黑方</option></select></label>
@@ -130,6 +140,20 @@
           <button id="training-start" type="button" class="primary" disabled>开始训练</button>
           <button data-page="editor" type="button" class="secondary">自定义摆棋</button>
         </div>
+        <details id="daily-options" class="details daily-options" hidden>
+          <summary>自定义每日题单</summary>
+          <form id="daily-settings" class="form-stack">
+            <div class="form-row">
+              <label>一步杀<input name="mate1" type="number" min="0" max="10" required></label>
+              <label>两步杀<input name="mate2" type="number" min="0" max="10" required></label>
+              <label>三步杀<input name="mate3" type="number" min="0" max="10" required></label>
+              <label>基础残局<input name="king" type="number" min="0" max="10" required></label>
+            </div>
+            <label>难度<select name="difficulty"><option value="">不限难度</option><option value="basic">基础</option><option value="intermediate">进阶</option><option value="advanced">挑战</option></select></label>
+            <p id="daily-error" class="field-error" role="status"></p>
+            <button class="secondary" type="submit">保存并更新今日题单</button>
+          </form>
+        </details>
       </section>
       <section id="training-drill" class="panel" hidden>
         <div class="panel-heading">
@@ -140,7 +164,13 @@
         <p id="drill-feedback" class="training-note" aria-live="polite"></p>
         <p id="drill-explain" class="training-note" aria-live="polite"></p>
         <div id="drill-result" class="drill-result" aria-live="polite" hidden></div>
-        <div class="actions">
+        <div id="drill-summary" class="drill-result" hidden></div>
+        <div class="actions drill-actions">
+          <button id="drill-prev" type="button">上一题</button>
+          <button id="drill-next" type="button">下一题</button>
+          <button id="drill-skip" type="button">跳过</button>
+          <button id="drill-favorite" type="button">收藏</button>
+          <button id="drill-errors" type="button" hidden>重练错题</button>
           <button id="drill-hint" type="button">提示</button>
           <button id="drill-restart" type="button">重新开始</button>
           <button id="drill-retry" type="button" hidden>重试电脑</button>

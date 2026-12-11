@@ -200,3 +200,18 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .drill-result{padding:12px 0;color:var(--good)}
 .drill-result p+p{margin-top:6px}
 @media(max-width:420px){.nav button{padding-inline:4px}.top-inner{gap:3px}}
+
+.layout[data-screen="training"]{grid-template-columns:minmax(0,940px)}
+.layout[data-screen="training"] .game-area{display:none}
+.training-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:5px;margin-bottom:16px}
+.training-category{padding:8px;text-align:left;background:var(--field);border:1px solid transparent;border-radius:6px;font-weight:680}
+.training-category[aria-pressed=true]{border-color:var(--good)}
+.training-category small{display:block;color:var(--muted);font-weight:460;font-size:.73rem}
+#training-resume{margin-bottom:12px}
+.full-row{grid-column:1/-1}
+.daily-options{margin-top:12px}
+#daily-settings{margin-block:10px}
+#drill-summary{border-block:1px solid var(--border);margin-block:10px;color:var(--ink)}
+#drill-summary ul{padding-left:20px}
+.drill-actions button[aria-pressed=true]{border-color:var(--good);color:var(--good)}
+@media(max-width:540px){.training-categories{grid-template-columns:repeat(2,minmax(0,1fr));max-height:210px;overflow:auto}}
