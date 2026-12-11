@@ -4,7 +4,8 @@ import { Engine } from "./engine.js";
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const initial = new Chess().fen();
-const glyph = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const pieceImage = (color, type, className = "piece") =>
+  '<img class="' + className + '" src="/static/pieces/' + color + type + '.svg" alt="" draggable="false">';
 const pieceName = { k: "王", q: "后", r: "车", b: "象", n: "马", p: "兵" };
 const colors = { w: "白方", b: "黑方" };
 const opponent = side => side === "w" ? "b" : "w";
@@ -34,7 +35,7 @@ const token = get("token") || [...crypto.getRandomValues(new Uint8Array(32))]
   .map(byte => byte.toString(16).padStart(2, "0")).join("");
 put("token", token);
 
-let mode = "online";
+let mode = "home";
 let state = null;
 let code = null;
 let watch = false;
@@ -127,7 +128,7 @@ function setTheme(theme) {
   put("theme", theme);
 }
 setTheme(get("theme", "dark"));
-document.documentElement.dataset.palette = get("palette", "sage");
+document.documentElement.dataset.palette = get("palette", "warm");
 $("#sound").setAttribute("aria-pressed", soundEnabled);
 $("#create [name=name]").value = get("name", "");
 $("#take-seat [name=name]").value = get("name", "");
@@ -338,7 +339,7 @@ function drawBoard() {
     button.setAttribute("aria-label", square + (piece ? " " + colors[piece.color] + pieceName[piece.type] : " 空格") +
       (target ? "，可落子" : ""));
     button.setAttribute("aria-pressed", square === selected);
-    html(button, (piece ? '<span class="piece ' + piece.color + '" aria-hidden="true">' + glyph[piece.type] + "</span>" : "") +
+    html(button, (piece ? pieceImage(piece.color, piece.type) : "") +
       (index % 8 === 0 ? '<span class="coord rank" aria-hidden="true">' + square[1] + "</span>" : "") +
       (index >= 56 ? '<span class="coord file" aria-hidden="true">' + square[0] + "</span>" : ""));
   });
@@ -367,7 +368,7 @@ function requestMove(from, to) {
   promotionContext = { from, to, id: getGame().id, count: record.length };
   dialog.returnValue = "";
   html($(".promotion-picks"), ["q", "r", "b", "n"].map(type =>
-    '<button value="' + type + '" class="' + side + '" aria-label="升变为' + pieceName[type] + '">' + glyph[type] + "</button>").join(""));
+    '<button value="' + type + '" class="' + side + '" aria-label="升变为' + pieceName[type] + '">' + pieceImage(side, type) + "</button>").join(""));
   dialog.showModal();
 }
 
@@ -391,11 +392,15 @@ function playerRows() {
   const game = getGame();
   for (const [element, side] of [[$("#far-player"), opponent(orientation)], [$("#near-player"), orientation]]) {
     const assigned = state?.role === side || Boolean(localGame?.side === side);
+    const captures = record.slice(0, viewPly()).filter(move => move.color === side && move.captured)
+      .sort((a, b) => "qrbnp".indexOf(a.captured) - "qrbnp".indexOf(b.captured));
+    element.classList.toggle("to-move", Boolean(game && !game.finished && (!state || game.active) && displayBoard().turn() === side));
     const status = state ? (names[side] ? (assigned ? "你" : state.online[side] ? "在线" : "离线") : "等待入座")
       : game ? (assigned ? "你" : colors[side]) : "尚未开局";
-    html(element, '<div class="player-avatar ' + (side === "w" ? "white" : "") + '" aria-hidden="true">' + (side === "w" ? "♔" : "♚") + '</div>' +
+    html(element, '<div class="player-avatar ' + (side === "w" ? "white" : "") + '" aria-hidden="true">' + pieceImage(side, "k", "avatar-piece") + '</div>' +
       '<div class="player-info"><div class="player-name">' + (state?.online[side] ? '<i class="dot" aria-hidden="true"></i>' : "") +
-      "<span>" + esc(names[side] || colors[side]) + "</span></div><small>" + status + '</small></div>' +
+      "<span>" + esc(names[side] || colors[side]) + "</span></div><small>" + status + '</small></div><div class="captured" aria-label="吃子">' +
+      captures.map(move => '<span role="img" aria-label="' + pieceName[move.captured] + '">' + pieceImage(opponent(side), move.captured, "captured-piece") + '</span>').join("") + '</div>' +
       '<div class="clock" data-clock="' + side + '" aria-label="' + colors[side] + '剩余时间"></div>');
   }
   updateClocks();
@@ -510,6 +515,7 @@ function renderChat() {
 
 function render() {
   const game = getGame();
+  visible($("#landing"), mode === "home");
   visible($("#lobby"), mode === "online");
   visible($("#practice"), mode === "local");
   visible($("#history"), mode === "history");
@@ -939,7 +945,25 @@ $("#explain-form").onsubmit = event => {
   });
 };
 
-$("#home").onclick = () => navigate("online");
+$("#home").onclick = () => navigate("home");
+for (const control of $$("[data-local-mode]")) control.onclick = () => {
+  const field = $("#local-form [name=mode]");
+  field.value = control.dataset.localMode;
+  field.dispatchEvent(new Event("change"));
+  navigate("local");
+};
+$("#settings-open").onclick = $("#palette").onclick = () => {
+  $("#appearance").value = document.documentElement.dataset.theme;
+  $("#board-theme").value = document.documentElement.dataset.palette;
+  $("#sound-setting").checked = soundEnabled;
+  $("#preferences").showModal();
+};
+$("#appearance").onchange = event => setTheme(event.target.value);
+$("#board-theme").onchange = event => {
+  document.documentElement.dataset.palette = event.target.value;
+  put("palette", event.target.value);
+};
+$("#sound-setting").onchange = () => $("#sound").click();
 $("#leave").onclick = () => navigate(mode === "playing" ? "local" : mode === "archive" ? "history" : "online");
 $("#resume-online").onclick = () => openRoom(get("lastRoom")).catch(report);
 $("#resume-local").onclick = resumeLocal;
@@ -954,13 +978,6 @@ $("#follow-review").onchange = event => {
   if (follow) setReplay(state.game.review, false);
 };
 $("#flip").onclick = () => { orientation = opponent(orientation); drawBoard(); playerRows(); };
-$("#palette").onclick = () => {
-  const values = ["sage", "warm", "blue"];
-  const current = document.documentElement.dataset.palette;
-  const next = values[(values.indexOf(current) + 1) % values.length];
-  document.documentElement.dataset.palette = next;
-  put("palette", next);
-};
 $("#theme").onclick = () => {
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   if (tab === "review" && getGame()) renderAnalysis();

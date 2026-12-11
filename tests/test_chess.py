@@ -17,6 +17,7 @@ from urllib.request import Request, urlopen
 
 import chess.pgn
 from io import StringIO
+from contextlib import closing
 from websockets.sync.client import connect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -146,7 +147,7 @@ class ChessTests(unittest.TestCase):
         self.assertNotEqual(switched["game"]["id"], record["id"])
 
     def expire(self, room):
-        with sqlite3.connect(self.db) as conn:
+        with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("UPDATE rooms SET data=json_set(data,'$.game.started',0) WHERE code=?", (room["code"],))
         deadline = time.monotonic() + 4
         while time.monotonic() < deadline:

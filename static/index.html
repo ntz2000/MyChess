@@ -14,15 +14,15 @@
 <body>
   <header class="topbar">
     <div class="top-inner">
-      <button class="brand" id="home" aria-label="静棋首页"><span class="brand-mark" aria-hidden="true">♞</span><span>静棋 <small>QUIET CHESS</small></span></button>
+      <button class="brand" id="home" aria-label="静棋首页"><span class="brand-mark" aria-hidden="true"><img src="/static/pieces/wn.svg" alt=""></span><span>静棋 <small>QUIET CHESS</small></span></button>
       <nav class="nav" aria-label="游戏模式">
-        <button data-page="online" aria-current="page">在线对弈</button>
-        <button data-page="local">单机练习</button>
-        <button data-page="history">我的棋谱</button>
+        <button data-page="online">好友联机</button>
+        <button data-page="local">单机对弈</button>
+        <button data-page="history">历史棋谱</button>
       </nav>
-      <div class="settings">
-        <button id="sound" class="icon-button" aria-label="切换音效" title="切换音效" aria-pressed="false">♪</button>
-        <button id="theme" class="icon-button" aria-label="切换深浅色" title="切换深浅色">☼</button>
+      <div class="settings"><button id="settings-open" class="icon-button" aria-label="设置" title="设置">⚙</button>
+        <button id="sound" class="icon-button" hidden aria-label="切换音效" title="切换音效" aria-pressed="false">♪</button>
+        <button id="theme" class="icon-button" hidden aria-label="切换深浅色" title="切换深浅色">☼</button>
       </div>
     </div>
   </header>
@@ -51,9 +51,18 @@
     </section>
 
     <aside class="sidebar" aria-label="对弈和棋谱">
-      <section id="lobby" class="panel">
+      <section id="landing" class="panel landing">
+        <h1>静棋</h1>
+        <div class="home-actions">
+          <button data-page="online" class="primary" type="button">好友联机</button>
+          <button data-local-mode="engine" class="secondary" type="button">挑战电脑</button>
+          <button data-local-mode="human" class="secondary" type="button">本地双人</button>
+          <button data-page="history" class="secondary" type="button">历史棋谱</button>
+        </div>
+      </section>
+      <section id="lobby" class="panel" hidden>
         <div class="panel-heading">
-          <span class="section-tag">PLAY ONLINE</span>
+          
           <h1>和朋友下一局</h1>
           <p>创建房间，发一个链接，即可对弈。</p>
         </div>
@@ -82,7 +91,7 @@
       </section>
 
       <section id="practice" class="panel" hidden>
-        <div class="panel-heading"><span class="section-tag">PRACTICE</span><h1>单机练习</h1><p>同屏双人、Stockfish 对弈与残局练习。</p></div>
+        <div class="panel-heading"><h1>单机练习</h1><p>同屏双人、Stockfish 对弈与残局练习。</p></div>
         <form id="local-form" class="form-stack">
           <label>模式<select name="mode"><option value="human">同屏双人</option><option value="engine">挑战电脑</option><option value="puzzle">残局练习</option></select></label>
           <div id="engine-options" class="form-row" hidden>
@@ -158,14 +167,23 @@
       </section>
 
       <section id="history" class="panel" hidden>
-        <div class="panel-heading"><span class="section-tag">YOUR GAMES</span><h1>我的棋谱</h1><p>已结束的联机对局与本机练习。</p></div>
+        <div class="panel-heading"><h1>我的棋谱</h1><p>已结束的联机对局与本机练习。</p></div>
         <div class="stats" id="stats"></div>
         <div class="history-list" id="history-list"></div>
       </section>
     </aside>
 
-    <footer class="footer"><span>静棋 · 国际象棋</span><span id="footer-status">同一块棋盘，一局好棋。</span></footer>
+    <footer class="footer"><span>静棋 · 国际象棋</span><span id="footer-status"></span></footer>
   </main>
+  <dialog id="preferences" class="share-dialog">
+    <form method="dialog">
+      <h2>设置</h2>
+      <label>界面<select id="appearance"><option value="dark">深色</option><option value="light">浅色</option></select></label>
+      <label>棋盘<select id="board-theme"><option value="sage">经典绿色</option><option value="wood">经典木纹</option><option value="blue">蓝灰色</option><option value="warm">米白棕色</option><option value="night">深色夜间</option></select></label>
+      <label><input id="sound-setting" type="checkbox"> 走棋音效</label>
+      <button class="primary">完成</button>
+    </form>
+  </dialog>
   <dialog id="share-dialog" class="share-dialog">
     <form method="dialog"><h2>分享房间链接</h2><input id="share-url" aria-label="房间链接" readonly><button class="primary">完成</button></form>
   </dialog>
