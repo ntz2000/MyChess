@@ -120,14 +120,21 @@ export class BoardMotion {
     this.frame = { fen, id: gameId, ply };
     const difference = ply - previous?.ply;
     const backwards = difference === -1;
-    const move = backwards ? previous?.move : record[ply - 1];
-    this.frame.move = record[ply - 1];
+    const move = backwards ? previous?.moves.at(-1) : record[ply - 1];
+    this.frame.moves = record.slice(Math.max(0, ply - 2), ply);
     const adjacent = previous?.id === gameId && Math.abs(difference) === 1 &&
       move?.[backwards ? "after" : "before"] === previous.fen && move?.[backwards ? "before" : "after"] === fen;
     const snap = this.drag?.released && move?.from === this.drag.square;
-    if (adjacent) {
-      this.drag = null;
-      this.transition(move, backwards, snap ? Math.min(duration, 110) : duration);
+    const undoTwo = difference === -2 && previous?.id === gameId && previous.moves.length === 2 &&
+      previous.moves[1].after === previous.fen && previous.moves[0].before === fen;
+    if (adjacent || undoTwo) {
+      if (snap) this.drag = null;
+      else this.cancelDrag(false);
+      if (undoTwo) {
+        for (const undo of [...previous.moves].reverse()) this.transition(undo, true, duration);
+      } else {
+        this.transition(move, backwards, snap ? Math.min(duration, 110) : duration);
+      }
     } else {
       this.cancelDrag(false);
       this.finish();

@@ -4,6 +4,8 @@ export class Engine {
   worker = null;
   request = null;
   ready = null;
+  draining = null;
+  generation = 0;
 
   async open() {
     if (this.ready) return this.ready;
@@ -23,7 +25,12 @@ export class Engine {
       this.worker.onerror = () => this.fail(new Error("无法加载 Stockfish，请检查引擎是否已安装。"));
       this.worker.postMessage("uci");
     });
-    return this.ready;
+    const startup = this.ready;
+    try { return await startup; }
+    catch (error) {
+      if (startup === this.ready) this.fail(error);
+      throw error;
+    }
   }
 
   onLine(line) {
@@ -31,6 +38,10 @@ export class Engine {
       this.worker.postMessage("isready");
     } else if (line === "readyok") {
       this.startup?.resolve();
+    }
+    if (this.draining && line.startsWith("bestmove ")) {
+      this.draining.done();
+      return;
     }
     const req = this.request;
     if (!req) return;
@@ -49,7 +60,10 @@ export class Engine {
   }
 
   async search(fen, { level = 20, depth = 12, ms = 0, position = "" } = {}) {
+    const generation = this.generation;
     await this.open();
+    while (this.draining) await this.draining.promise;
+    if (generation !== this.generation || !this.worker) throw new Error("计算已取消。");
     if (this.request) throw new Error("Stockfish 正在计算。");
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => this.fail(new Error("Stockfish 计算超时。")), 20000);
@@ -61,6 +75,8 @@ export class Engine {
   }
 
   fail(error) {
+    this.generation++;
+    this.draining?.done();
     this.startup?.reject(error);
     if (this.request) {
       clearTimeout(this.request.timeout);
@@ -70,7 +86,26 @@ export class Engine {
     this.worker = this.ready = this.request = null;
   }
 
-  close() {
-    this.fail(new Error("计算已取消。"));
+  cancel() {
+    const error = new Error("计算已取消。");
+    if (this.startup) { this.fail(error); return; }
+    this.generation++;
+    if (!this.request) return;
+    const request = this.request;
+    clearTimeout(request.timeout);
+    this.request = null;
+    request.reject(error);
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    const timeout = setTimeout(() => this.fail(error), 2000);
+    this.draining = {
+      promise,
+      done: () => {
+        clearTimeout(timeout);
+        this.draining = null;
+        resolve();
+      },
+    };
+    this.worker.postMessage("stop");
   }
 }

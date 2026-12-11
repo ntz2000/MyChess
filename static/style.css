@@ -215,3 +215,10 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 #drill-summary ul{padding-left:20px}
 .drill-actions button[aria-pressed=true]{border-color:var(--good);color:var(--good)}
 @media(max-width:540px){.training-categories{grid-template-columns:repeat(2,minmax(0,1fr));max-height:210px;overflow:auto}}
+
+.editor-ghost{position:fixed;width:clamp(39px,10vw,73px);height:auto;transform:translate(-50%,-50%);pointer-events:none;z-index:20}
+@supports (transition-behavior:allow-discrete){
+  dialog{opacity:0;transition:opacity .15s,display .15s allow-discrete,overlay .15s allow-discrete}
+  dialog[open]{opacity:1;animation:none}
+  @starting-style{dialog[open]{opacity:0}}
+}

@@ -54,6 +54,7 @@ let replay = null;
 let turnBoard = new Chess();
 let positions = [turnBoard.fen()];
 let record = [];
+let boardGameId;
 let boardOrder = [];
 let orientation = "w";
 let tab = "moves";
@@ -159,7 +160,7 @@ function resetView(side = "w") {
   analysis = new Map();
   analysisRun += 1;
   analyzing = false;
-  reviewEngine.close();
+  reviewEngine.cancel();
   if ($("#promotion").open) $("#promotion").close();
 }
 
@@ -171,7 +172,7 @@ function navigate(next, { updateUrl = true } = {}) {
   }
   stopShared();
   clearTimeout(defenseTimer);
-  playingEngine.close();
+  playingEngine.cancel();
   mode = next;
   localGame = archiveGame = null;
   resetView();
@@ -216,13 +217,14 @@ function setState(incoming) {
   const freshGame = previous?.game.id !== state.game.id;
   const freshRole = previous?.role !== state.role;
   const changed = freshGame || previous?.game.moves.join() !== state.game.moves.join();
+  const reviewMoved = follow && state.game.finished && replay !== state.game.review;
   if (freshGame || freshRole) resetView(state.role || "w");
   if (changed && !freshGame) {
     selected = null;
     if ($("#promotion").open) $("#promotion").close();
     if (state.game.moves.length < previous.game.moves.length) replay = null;
   }
-  if (follow && state.game.finished) replay = state.game.review;
+  if (reviewMoved) replay = state.game.review;
   if (changed) {
     updateBoard();
     if (!freshGame && state.game.moves.length > previous.game.moves.length) playSound(record.at(-1));
@@ -275,10 +277,15 @@ function getGame() { return state?.game ?? localGame ?? archiveGame; }
 
 function updateBoard() {
   const game = getGame();
-  turnBoard = new Chess(game?.fen || initial);
-  record = [];
-  positions = [turnBoard.fen()];
-  for (const uci of game?.moves || []) {
+  const moves = game?.moves || [];
+  if (game?.id !== boardGameId || record.length > moves.length ||
+      !record.every((move, index) => move.lan === moves[index])) {
+    turnBoard = new Chess(game?.fen || initial);
+    record = [];
+    positions = [turnBoard.fen()];
+    boardGameId = game?.id;
+  }
+  for (const uci of moves.slice(record.length)) {
     record.push(turnBoard.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }));
     positions.push(turnBoard.fen());
   }
@@ -400,11 +407,12 @@ async function submitMove(uci) {
 function playerRows() {
   const names = state?.names || localGame?.names || archiveGame?.names || colors;
   const game = getGame();
+  const turn = game ? displayBoard().turn() : null;
   for (const [element, side] of [[$("#far-player"), opponent(orientation)], [$("#near-player"), orientation]]) {
     const assigned = state?.role === side || Boolean(localGame?.side === side);
     const captures = record.slice(0, viewPly()).filter(move => move.color === side && move.captured)
       .sort((a, b) => "qrbnp".indexOf(a.captured) - "qrbnp".indexOf(b.captured));
-    element.classList.toggle("to-move", Boolean(game && !game.finished && (!state || game.active) && displayBoard().turn() === side));
+    element.classList.toggle("to-move", Boolean(game && !game.finished && (!state || game.active) && turn === side));
     const status = state ? (names[side] ? (assigned ? "你" : state.online[side] ? "在线" : "离线") : "等待入座")
       : game ? (assigned ? "你" : colors[side]) : "尚未开局";
     html(element, '<div class="player-avatar ' + (side === "w" ? "white" : "") + '" aria-hidden="true">' + pieceImage(side, "k", "avatar-piece") + '</div>' +
@@ -691,12 +699,12 @@ function undoLocal() {
   const game = localGame;
   if (!game?.moves.length || game.finished) return;
   game.thinking = false;
-  playingEngine.close();
+  playingEngine.cancel();
   const count = game.side && turnBoard.turn() === game.side ? 2 : 1;
   game.moves.splice(Math.max(0, game.moves.length - count), count);
   analysisRun += 1;
   analyzing = false;
-  reviewEngine.close();
+  reviewEngine.cancel();
   for (const ply of analysis.keys()) {
     if (ply > game.moves.length) analysis.delete(ply);
   }
@@ -1038,7 +1046,7 @@ $("#promotion").onclose = event => {
 
 const boardEl = $("#board");
 boardEl.onclick = event => {
-  if (suppressClick) { suppressClick = false; return; }
+  if (suppressClick && event.detail > 0) { suppressClick = false; return; }
   const square = event.target.closest("[data-square]");
   if (square) selectSquare(square.dataset.square);
 };
@@ -1121,7 +1129,7 @@ $("#room").onclick = event => {
     newLocal(localGame.settings);
   } else if (action === "local-resign" && confirm("确定认输吗？")) {
     localGame.thinking = false;
-    playingEngine.close();
+    playingEngine.cancel();
     endLocal(resultFor(opponent(localGame.side || turnBoard.turn())), "认输");
   } else if (action === "local-draw" && confirm("以和棋结束本局？")) {
     endLocal("1/2-1/2", "协议和棋");
@@ -1162,8 +1170,21 @@ let palettePointer;
 editorTools.onpointerdown = event => {
   const button = event.target.closest("[data-tool]");
   if (event.button !== 0 || button?.dataset.tool.length !== 1) return;
-  palettePointer = { button, id: event.pointerId };
+  palettePointer = { button, id: event.pointerId, x: event.clientX, y: event.clientY };
   button.setPointerCapture(event.pointerId);
+};
+editorTools.onpointermove = event => {
+  if (event.pointerId !== palettePointer?.id) return;
+  const drag = palettePointer;
+  if (!drag.ghost && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 5) {
+    drag.ghost = drag.button.querySelector("img").cloneNode();
+    drag.ghost.className = "editor-ghost";
+    document.body.append(drag.ghost);
+  }
+  if (drag.ghost) {
+    drag.ghost.style.left = event.clientX + "px";
+    drag.ghost.style.top = event.clientY + "px";
+  }
 };
 editorTools.onpointerup = event => {
   if (event.pointerId !== palettePointer?.id) return;
@@ -1173,9 +1194,13 @@ editorTools.onpointerup = event => {
     editor.place(square, null);
     renderEditor();
   }
+  palettePointer.ghost?.remove();
   palettePointer = null;
 };
-editorTools.onpointercancel = () => { palettePointer = null; };
+editorTools.onpointercancel = editorTools.onlostpointercapture = () => {
+  palettePointer?.ghost?.remove();
+  palettePointer = null;
+};
 for (const field of editorFields) $("#editor-" + field).onchange = event => {
   editor.commit({ ...editor.data, [field]: event.target.value });
   renderEditor();
@@ -1232,11 +1257,11 @@ training = new Training({
   inCenter: () => mode === "training", canRestore: () => mode === "home" && new URLSearchParams(location.search).has("training"),
   center: () => navigate("training"),
   hint: fen => reviewEngine.search(fen, { ms: 650, position: enginePosition(record.length) }),
-  stopHint: () => { if (reviewEngine.request || reviewEngine.startup) reviewEngine.close(); },
+  stopHint: () => { if (reviewEngine.request || reviewEngine.startup) reviewEngine.cancel(); },
   finish: (result, reason) => {
     if (!localGame || localGame.finished) return;
     localGame.thinking = false;
-    playingEngine.close();
+    playingEngine.cancel();
     clearTimeout(defenseTimer);
     training.invalidateHint();
     endLocal(result, reason);
@@ -1284,5 +1309,5 @@ if (navigator.onLine) {
   api("/config").then(config => { explainEnabled = config.explain; }).catch(() => {});
 }
 if ("serviceWorker" in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
 }
