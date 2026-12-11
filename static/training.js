@@ -5,11 +5,17 @@ export const trainingGroups = {
   KBBK: "双象杀王", KQRK: "后车杀王", KBNK: "马象杀王",
   kpk: "单兵与王", key: "关键格", opposition: "对王", promotion: "兵升变",
   passer: "通路兵", "rook-pawn": "边兵残局", "rook-endgame": "基础车兵残局",
-  personal: "个人残局",
+  personal: "个人残局", mate1: "一步杀", mate2: "两步杀", mate3: "三步杀", tactics: "战术主题",
 };
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
+const depthNames = ["", "一步杀", "两步杀", "三步杀"];
+const mateFiles = ["mate1", "mate2", "mate3"];
+const lineFrom = tree => Object.entries(tree).reduce((line, [move, children]) => {
+  const candidate = [move, ...lineFrom(children)];
+  return line.length >= candidate.length ? line : candidate;
+}, []);
 const opposite = side => side === "w" ? "b" : "w";
 export const playUci = (board, uci) => board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 
@@ -55,7 +61,9 @@ export class Training {
     $("#drill-stop").onclick = () => {
       this.host.finish("*", "主动结束");
     };
-    $("#training-category").onchange = () => this.select();
+    for (const field of ["category", "difficulty", "theme", "filter-side"]) {
+      $("#training-" + field).onchange = () => this.select();
+    }
   }
 
   load(name) {
@@ -91,8 +99,20 @@ export class Training {
     $("#training-start").disabled = true;
     $("#training-load").textContent = "正在载入局面…";
     try {
-      const pool = category === "personal" ? this.personal() : (await this.load("endgames")).filter(item => item.group === category);
+      const tactics = mateFiles.includes(category) || category === "tactics";
+      const candidates = category === "personal" ? this.personal() : tactics ?
+        (await Promise.all((category === "tactics" ? mateFiles : [category]).map(file => this.load(file)))).flat() :
+        (await this.load("endgames")).filter(item => item.group === category);
       if (loading !== this.loading) return;
+      const themes = $("#training-theme");
+      const previous = themes.value;
+      const names = [...new Set(candidates.flatMap(item => item.themes))].sort((a, b) => a.localeCompare(b, "zh-CN"));
+      themes.replaceChildren(new Option("全部主题", ""), ...names.map(name => new Option(name, name)));
+      themes.value = names.includes(previous) ? previous : "";
+      const level = $("#training-difficulty").value;
+      const side = $("#training-filter-side").value;
+      const pool = candidates.filter(item => (!level || item.difficulty === level) &&
+        (!themes.value || item.themes.includes(themes.value)) && (!side || item.side === side));
       this.pool = pool;
       this.fillPositions(pool);
     } catch (error) {
@@ -122,7 +142,7 @@ export class Training {
   }
 
   launch(item, settings = this.current?.settings ?? this.settings()) {
-    const color = settings.color === "original" || item.type === "personal" ? item.side : settings.color;
+    const color = settings.color === "original" || ["personal", "mate"].includes(item.type) ? item.side : settings.color;
     const fen = color === item.side ? item.fen : mirrored(item.fen);
     this.current = {
       item, settings: { ...settings }, color, fen, elapsed: 0, since: Date.now(),
@@ -130,6 +150,28 @@ export class Training {
       finished: false, recorded: false,
     };
     this.host.start(this.current);
+  }
+
+  tree(game) {
+    return game.moves.reduce((node, move) => node?.[move], this.current.item.solutions);
+  }
+
+  accepted(uci, game) {
+    return this.current.item.type !== "mate" || Object.hasOwn(this.tree(game) || {}, uci);
+  }
+
+  feedback(message, wrong, game) {
+    this.current.feedback = message;
+    this.current.errors += Number(wrong);
+    this.host.render();
+  }
+
+  defense(game) {
+    const branches = Object.entries(this.tree(game) || {}).map(([move, children]) => [move, lineFrom(children).length]);
+    const distance = Math.max(...branches.map(([, depth]) => depth));
+    const longest = branches.filter(([, depth]) => depth === distance);
+    const tries = this.records[this.current.item.id]?.attempts || 0;
+    return longest[tries % longest.length]?.[0];
   }
 
   invalidateHint() {
@@ -147,8 +189,8 @@ export class Training {
     if (!run) return;
     this.invalidateHint();
     if (game.finished || board.isGameOver()) return;
-    const used = Math.ceil(game.moves.length / 2);
-    if (run.settings.type === "challenge" && run.settings.limit && used >= run.settings.limit && board.turn() === run.color) {
+    const used = this.playerMoves(game);
+    if (run.item.type !== "mate" && run.settings.type === "challenge" && run.settings.limit && used >= run.settings.limit && board.turn() === run.color) {
       this.host.finish("*", "已达到挑战步数上限");
     }
   }
@@ -183,6 +225,7 @@ export class Training {
 
   phase(game, board) {
     const { lesson, type } = this.current.item;
+    if (!lesson) return 0;
     if (type !== "king") return Math.min(lesson.length - 1, Math.floor(this.playerMoves(game) / 3));
     const king = board.findPiece({ type: "k", color: opposite(this.current.color) })[0];
     const friend = board.findPiece({ type: "k", color: this.current.color })[0];
@@ -198,17 +241,18 @@ export class Training {
     const run = this.current;
     if (!run) return;
     const { item } = run;
-    $("#drill-title").textContent = item.title;
-    $("#drill-goal").textContent = item.goal === "draw" ? "目标是守和。更好的实战结果也算完成。" :
+    $("#drill-title").textContent = item.type === "mate" ? depthNames[item.mate] + " · " + item.title : item.title;
+    $("#drill-feedback").textContent = run.feedback || "";
+    $("#drill-goal").textContent = item.type === "mate" ? "在 " + item.mate + " 步内强制将杀。" : item.goal === "draw" ? "目标是守和。更好的实战结果也算完成。" :
       item.goal === "win" ? "目标是获胜。注意别把优势变成逼和。" : "自由探索这个自定义局面。";
     $("#drill-count").textContent = "已用 " + this.playerMoves(game) + " 步" +
       (run.settings.type === "challenge" && run.settings.limit ? " / " + run.settings.limit + " 步" : "");
     const lesson = $("#drill-lesson");
-    lesson.hidden = run.settings.type !== "lesson" || run.finished;
+    lesson.hidden = !item.lesson || run.settings.type !== "lesson" || run.finished;
     const stage = this.phase(game, board);
-    lesson.replaceChildren(...item.lesson.map((line, index) => text("li", line, index === stage ? "current-step" : "")));
+    lesson.replaceChildren(...(item.lesson || []).map((line, index) => text("li", line, index === stage ? "current-step" : "")));
     $("#drill-hint").disabled = run.finished || run.pendingHint || game.thinking || board.turn() !== run.color;
-    $("#drill-hint").textContent = run.pendingHint ? "Stockfish 计算中…" : run.hintLevel >= 4 ? "再次分析" : "提示";
+    $("#drill-hint").textContent = run.pendingHint ? "Stockfish 计算中…" : run.hintLevel >= 4 ? item.type === "mate" ? "完整解法" : "再次分析" : "提示";
     $("#drill-explain").textContent = run.hintText;
     $("#drill-result").hidden = !run.finished;
     if (run.finished) {
@@ -235,12 +279,14 @@ export class Training {
     run.pendingHint = true;
     this.host.render();
     try {
-      const result = await this.host.hint(fen);
+      const tactic = run.item.type === "mate";
+      const proof = tactic ? lineFrom(this.tree(this.host.game())) : null;
+      const result = proof ? { best: proof[0], pv: proof } : await this.host.hint(fen);
       if (this.current !== run || this.host.board().fen() !== fen || !run.pendingHint) return;
       const move = playUci(new Chess(fen), result.best);
       run.arrow = { from: move.from, to: level >= 3 ? move.to : null };
       const line = this.sanLine(fen, result.pv || [result.best]);
-      run.hintText = level === 4 ? "推荐变化 " + line.join(" ") + "。 " + run.item.explanation :
+      run.hintText = level === 4 ? (tactic ? "一条强制解法 " : "推荐变化 ") + line.join(" ") + "。 " + run.item.explanation :
         level === 3 ? "试试 " + move.san + "。" : "关注 " + move.from + " 的棋子。";
     } catch (error) {
       if (this.current === run && run.pendingHint) run.hintText = error.message;
@@ -257,3 +303,12 @@ export class Training {
     return moves.slice(0, 12).map(uci => playUci(clone, uci).san);
   }
 }
+
+// Retained for restarting existing local saves.
+export const legacyPuzzles = [
+  { name: "后与王 · 一步杀", fen: "7k/8/5KQ1/8/8/8/8/8 w - - 0 1", goal: "白方先走，在一步内将杀。", moves: 1 },
+  { name: "车与王 · 一步杀", fen: "k7/8/1K6/8/8/8/8/7R w - - 0 1", goal: "白方先走，在一步内将杀。", moves: 1 },
+  { name: "底线杀 · 一步杀", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", goal: "白方先走，在一步内将杀。", moves: 1 },
+  { name: "后对单王 · 练习将杀", fen: "8/6k1/8/8/4K3/8/8/3Q4 w - - 0 1", goal: "与电脑对弈，将杀对方的王。" },
+  { name: "车对单王 · 练习将杀", fen: "8/6k1/8/8/4K3/8/8/3R4 w - - 0 1", goal: "与电脑对弈，练习用车和王将杀。" },
+];

@@ -1,0 +1,4060 @@
+[
+  {
+    "fen": "4r3/1k6/pp3P2/1b5p/3R1p2/P1R2P2/1P4PP/6K1 b - - 0 35",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-000Zo",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1350,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Re1+ Kf2 Rf1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e8e1": {
+        "g1f2": {
+          "e1f1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/000Zo"
+  },
+  {
+    "fen": "r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-000hf",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1386,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qxe6+ Ke8 Qf7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e2e6": {
+        "f7e8": {
+          "e6f7": {}
+        },
+        "f7f8": {
+          "e6f7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/000hf"
+  },
+  {
+    "fen": "6k1/5ppp/r1p5/p1n1rP2/8/2P2N1P/2P3P1/3R2K1 w - - 0 22",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-001Wz",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 1134,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rd8+ Re8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d1d8": {
+        "e5e8": {
+          "d8e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/001Wz"
+  },
+  {
+    "fen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-001om",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1016,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Bf2+ g3 Bxg3#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c5f2": {
+        "g2g3": {
+          "f2g3": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/001om"
+  },
+  {
+    "fen": "1rb3k1/q4rP1/4p2p/3p3p/3P1P2/2P5/2QK3P/3R2R1 w - - 1 30",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-001w5",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "升变将杀",
+    "difficulty": "basic",
+    "rating": 1034,
+    "themes": [
+      "升变将杀"
+    ],
+    "goal": "mate",
+    "hint": "考虑兵升变后的将军路线，也要检查升变为车、象或马。",
+    "explanation": "升变将杀。一条经验证的变化是 Qh7+ Kxh7 g8=Q#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c2h7": {
+        "g8h7": {
+          "g7g8q": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/001w5"
+  },
+  {
+    "fen": "rn1qrk2/ppp3pQ/3p1pP1/3Pp3/2P1P3/8/PP3PP1/R1B1K3 w Q - 3 17",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-002Mm",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "引离",
+    "difficulty": "basic",
+    "rating": 918,
+    "themes": [
+      "引离"
+    ],
+    "goal": "mate",
+    "hint": "找出承担关键防守任务的棋子，并把它引离。",
+    "explanation": "引离。一条经验证的变化是 Qh8+ Ke7 Qxg7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h7h8": {
+        "f8e7": {
+          "h8g7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/002Mm"
+  },
+  {
+    "fen": "6k1/2q2p1p/4pPp1/4P3/p1pP1P2/r1P5/6QP/4B1K1 w - - 0 34",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-002X3",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 914,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Qa8+ Qb8 Qxb8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g2a8": {
+        "c7b8": {
+          "a8b8": {}
+        },
+        "c7c8": {
+          "a8c8": {}
+        },
+        "c7d8": {
+          "a8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/002X3"
+  },
+  {
+    "fen": "r1bqr1k1/pp1nbpp1/2p5/3n2P1/2BP4/P7/1PQNNPP1/R3K2R w KQ - 1 14",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-002p5",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 908,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qh7+ Kf8 Qh8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c2h7": {
+        "g8f8": {
+          "h7h8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/002p5"
+  },
+  {
+    "fen": "2r5/pR5p/5p1k/4p3/4R3/B4nPP/PP3P2/1K6 b - - 0 27",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-003Tx",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "intermediate",
+    "rating": 1510,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Nd2+ Ka1 Rc1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f3d2": {
+        "b1a1": {
+          "c8c1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/003Tx"
+  },
+  {
+    "fen": "3r2k1/4nppp/pq3b2/1p2p3/2r2P2/2P1NR2/PP1Q2BP/3R2K1 w - - 0 25",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-0042j",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 548,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Qxd8+ Qxd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d2d8": {
+        "b6d8": {
+          "d1d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/0042j"
+  },
+  {
+    "fen": "1r4k1/p4ppp/2Q5/3pq3/8/P6P/2PR1PP1/1R4K1 b - - 0 26",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-004X6",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1152,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Rxb1+ Rd1 Rxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "b8b1": {
+        "d2d1": {
+          "b1d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/004X6"
+  },
+  {
+    "fen": "8/3k1p2/4p3/p2p4/3P1P2/q3P1rP/7r/1QR2K2 w - - 2 35",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-004XI",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 982,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qb7+ Kd6 Qc7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "b1b7": {
+        "d7d6": {
+          "b7c7": {},
+          "c1c6": {}
+        },
+        "d7d8": {
+          "c1c8": {}
+        },
+        "d7e8": {
+          "c1c8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/004XI"
+  },
+  {
+    "fen": "4rk2/p4q2/1p3Q1b/8/1p5N/2P1p3/P3P3/2K5 w - - 1 44",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-005Bm",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "basic",
+    "rating": 1284,
+    "themes": [
+      "马后配合",
+      "牵制"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Ng6+ Kg8 Qh8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h4g6": {
+        "f8g8": {
+          "f6h8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/005Bm"
+  },
+  {
+    "fen": "r6k/2q3pp/8/2p5/R1np4/7P/2PB1PP1/6K1 w - - 0 33",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-005N7",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 680,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rxa8+ Qb8 Rxb8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "a4a8": {
+        "c7b8": {
+          "a8b8": {}
+        },
+        "c7c8": {
+          "a8c8": {}
+        },
+        "c7d8": {
+          "a8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/005N7"
+  },
+  {
+    "fen": "3rk2r/2qn2p1/p1Q1p3/3n3p/8/8/PP4PP/5R1K w k - 0 24",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-005nD",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1089,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qxe6+ Ne7 Qf7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c6e6": {
+        "d5e7": {
+          "e6f7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/005nD"
+  },
+  {
+    "fen": "6k1/pp3pp1/2p1q1Pp/3b4/8/6Q1/PB3Pp1/3r1NK1 w - - 0 28",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-0061g",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 801,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qb8+ Qc8 Qxc8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g3b8": {
+        "e6c8": {
+          "b8c8": {}
+        },
+        "e6e8": {
+          "b8e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/0061g"
+  },
+  {
+    "fen": "1r6/5k2/2Q1pNp1/p5Pp/1p2P2P/2P4R/KP3P2/3q4 b - - 0 31",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-006HV",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1132,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 b3+ Ka3 Qa1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "b4b3": {
+        "a2a3": {
+          "d1a1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/006HV"
+  },
+  {
+    "fen": "r4r2/2q1Nb2/5Qpk/2n4p/pp5P/8/1PP2PP1/2KR3R w - - 0 29",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-006pe",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "intermediate",
+    "rating": 1612,
+    "themes": [
+      "马后配合",
+      "牵制"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Nf5+ Kh7 Qg7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e7f5": {
+        "h6h7": {
+          "f6g7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/006pe"
+  },
+  {
+    "fen": "6k1/p4pp1/1p5p/4b3/4B3/4P1P1/P1R2PKP/1q1r4 w - - 0 31",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-0071N",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 554,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rc8+ Rd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c2c8": {
+        "d1d8": {
+          "c8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/0071N"
+  },
+  {
+    "fen": "4r1k1/p4p1p/1p6/6B1/3P2n1/P4Q2/1P4P1/7K b - - 0 34",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-007Rn",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 990,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Re1+ Qf1 Rxf1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e8e1": {
+        "f3f1": {
+          "e1f1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/007Rn"
+  },
+  {
+    "fen": "2kr3r/p1p1Rpp1/2p2n1p/8/8/1P6/P1P2PPP/RNB3K1 b - - 0 16",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-007XE",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 591,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rd1+ Re1 Rxe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d8d1": {
+        "e7e1": {
+          "d1e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/007XE"
+  },
+  {
+    "fen": "2r3k1/3R2r1/4p1Q1/7p/ppq4P/2b1P1P1/P4P2/3R2K1 w - - 1 30",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-007jz",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "intermediate",
+    "rating": 1606,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Rd8+ Rxd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d7d8": {
+        "c8d8": {
+          "d1d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/007jz"
+  },
+  {
+    "fen": "r1bq3Q/1np3p1/p5k1/1p1Pp3/1Pn2BP1/2b2P2/P3K3/R4N2 w - - 0 36",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-007ku",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "intermediate",
+    "rating": 1681,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qh5+ Kf6 Bg5#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h8h5": {
+        "g6f6": {
+          "f4g5": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/007ku"
+  },
+  {
+    "fen": "5k2/p2r3p/1p4pP/3r1q2/4R3/2P5/PP3PQ1/K3R3 b - - 0 33",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-007mr",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 623,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rd1+ Rxd1 Rxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d5d1": {
+        "e1d1": {
+          "d7d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/007mr"
+  },
+  {
+    "fen": "1k6/ppp3p1/8/1P5p/8/P3n2P/2P1r1P1/B2rNRK1 w - - 5 32",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-008GK",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 651,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rf8+ Rd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f1f8": {
+        "d1d8": {
+          "f8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/008GK"
+  },
+  {
+    "fen": "7k/6p1/1r5p/P4p2/3Rp3/4P3/5PPP/6K1 b - - 0 39",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-008aL",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 559,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rb1+ Rd1 Rxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "b6b1": {
+        "d4d1": {
+          "b1d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/008aL"
+  },
+  {
+    "fen": "6k1/2R3pp/2p4q/1p1p4/3P4/P7/1PP2R2/1K1Nr3 w - - 4 33",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-008oX",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "双车阶梯杀",
+    "difficulty": "basic",
+    "rating": 976,
+    "themes": [
+      "双车阶梯杀"
+    ],
+    "goal": "mate",
+    "hint": "用一辆车横切逃路，另一辆车在相邻一线将军。",
+    "explanation": "双车阶梯杀。一条经验证的变化是 Rc8+ Re8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c7c8": {
+        "e1e8": {
+          "c8e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/008oX"
+  },
+  {
+    "fen": "2r3k1/3R1ppp/p1q5/2p2Q2/P7/7P/5PP1/6K1 w - - 4 27",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-0092z",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 991,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qxf7+ Kh8 Qxg7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f5f7": {
+        "g8h8": {
+          "f7g7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/0092z"
+  },
+  {
+    "fen": "3r3k/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 w - - 18 52",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-009BH",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1400,
+    "themes": [
+      "后与象配合",
+      "牵制"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qh6+ Kg8 Qxg7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e6h6": {
+        "h8g8": {
+          "h6g7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009BH"
+  },
+  {
+    "fen": "3r4/4kp1r/p2Np1p1/3bP3/P2n4/8/1P3RPP/5RK1 w - - 5 26",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-009IO",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1134,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rxf7+ Rxf7 Rxf7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f2f7": {
+        "h7f7": {
+          "f1f7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009IO"
+  },
+  {
+    "fen": "4r2k/3q3r/1p4pQ/p1pP4/2P4P/1N4p1/PP3RK1/8 w - - 2 38",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-009bR",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1024,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rf8+ Rxf8 Qxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f2f8": {
+        "e8f8": {
+          "h6f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009bR"
+  },
+  {
+    "fen": "8/1p4p1/pb2pp1p/3n1k2/3P4/P3BN1P/1P2KPP1/8 w - - 1 27",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-009f8",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1149,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Nh4+ Ke4 f3#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f3h4": {
+        "f5e4": {
+          "f2f3": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009f8"
+  },
+  {
+    "fen": "1R6/6pk/2p4p/3bP2r/5B1P/2P1RqP1/P4P1Q/6K1 b - - 3 40",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-009lk",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 914,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qd1+ Re1 Qxe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f3d1": {
+        "e3e1": {
+          "d1e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009lk"
+  },
+  {
+    "fen": "5Q2/pbp3np/1p1pq1pk/1P6/P6P/6K1/8/8 w - - 0 33",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-009oc",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1167,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Qf4+ g5 Qxg5#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f8f4": {
+        "g6g5": {
+          "f4g5": {}
+        },
+        "h6h5": {
+          "f4g5": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009oc"
+  },
+  {
+    "fen": "3br1kr/7p/4p1pQ/P5P1/1B5P/P6q/5R2/6K1 w - - 2 36",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-009uB",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1157,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Rf8+ Rxf8 Qxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f2f8": {
+        "e8f8": {
+          "h6f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009uB"
+  },
+  {
+    "fen": "1R2R3/p7/1p1k3p/1Pb5/P5p1/6P1/5r1P/7K b - - 7 41",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-009wR",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1227,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rf1+ Kg2 Rg1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f2f1": {
+        "h1g2": {
+          "f1g1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009wR"
+  },
+  {
+    "fen": "3Q4/p1p2ppp/4k3/8/5P2/4P3/Prqn2PP/3R1RK1 b - - 0 22",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-009zR",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "intermediate",
+    "rating": 1620,
+    "themes": [
+      "后与车配合",
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Nf3+ Rxf3 Qxg2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d2f3": {
+        "f1f3": {
+          "c2g2": {}
+        },
+        "g1h1": {
+          "c2g2": {}
+        },
+        "g2f3": {
+          "c2g2": {},
+          "c2h2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/009zR"
+  },
+  {
+    "fen": "3r2k1/1q3ppp/p3p3/Qp1r4/7P/P4P2/1PP3P1/1K1R3R w - - 0 22",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Bg4",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 1370,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Qxd8+ Rxd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "a5d8": {
+        "d5d8": {
+          "d1d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Bg4"
+  },
+  {
+    "fen": "8/5p2/1R6/6pk/8/3r2PP/5K2/8 w - - 4 41",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Bse",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 826,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 g4+ Kh4 Rh6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g3g4": {
+        "h5h4": {
+          "b6h6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Bse"
+  },
+  {
+    "fen": "8/2pR3p/pb4pk/8/5p1P/B6K/P1r5/6r1 w - - 4 40",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00CBU",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "引离",
+    "difficulty": "intermediate",
+    "rating": 1836,
+    "themes": [
+      "引离"
+    ],
+    "goal": "mate",
+    "hint": "找出承担关键防守任务的棋子，并把它引离。",
+    "explanation": "引离。一条经验证的变化是 Bf8+ Kh5 Rxh7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "a3f8": {
+        "h6h5": {
+          "d7h7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00CBU"
+  },
+  {
+    "fen": "rn1q3k/pp4pp/1b2B3/4N3/5Q2/2p5/PP4PP/RN5K b - - 0 16",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00CFp",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 515,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qd1+ Qf1 Qxf1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d8d1": {
+        "f4f1": {
+          "d1f1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00CFp"
+  },
+  {
+    "fen": "6k1/ppR2pp1/4p1p1/4P1N1/3r2P1/1P4K1/P3r3/8 w - - 6 31",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Cfq",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 591,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rc8+ Rd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c7c8": {
+        "d4d8": {
+          "c8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Cfq"
+  },
+  {
+    "fen": "6k1/B7/2p2pK1/3nr2p/8/1Q3PP1/P6r/8 w - - 1 32",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00CpR",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与王配合",
+    "difficulty": "basic",
+    "rating": 649,
+    "themes": [
+      "后与王配合"
+    ],
+    "goal": "mate",
+    "hint": "让王保护后，留心对手能否吃掉贴身将军的后。",
+    "explanation": "后与王配合。一条经验证的变化是 Qb8+ Re8 Qxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "b3b8": {
+        "e5e8": {
+          "b8e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00CpR"
+  },
+  {
+    "fen": "Q7/5qk1/p2p4/b1p1pr2/P7/6P1/4KP1R/8 w - - 4 39",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00CtS",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 993,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qh8+ Kg6 Qh6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "a8h8": {
+        "g7g6": {
+          "h8h6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00CtS"
+  },
+  {
+    "fen": "1r5r/5pk1/4p3/3p2PP/N1nP4/n1P5/P3B3/K1R4R b - - 0 34",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Cwz",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "弃子将杀",
+    "difficulty": "basic",
+    "rating": 1461,
+    "themes": [
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "换取将杀时，可以考虑允许对方吃掉进攻棋子。",
+    "explanation": "弃子将杀。一条经验证的变化是 Rb1+ Rxb1 Nc2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "b8b1": {
+        "c1b1": {
+          "a3c2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Cwz"
+  },
+  {
+    "fen": "1R6/6kp/3p1pp1/2r1p3/PP6/8/2r2PPP/1R4K1 b - - 0 30",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00DYf",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 459,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rc1+ Rxc1 Rxc1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c2c1": {
+        "b1c1": {
+          "c5c1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00DYf"
+  },
+  {
+    "fen": "3k2q1/p2p3p/1p1P4/2p5/2P2Q1K/8/P5b1/5R2 w - - 3 37",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00EEp",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "intermediate",
+    "rating": 1665,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Qf8+ Qxf8 Rxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f4f8": {
+        "g8f8": {
+          "f1f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00EEp"
+  },
+  {
+    "fen": "3r2k1/R7/2p5/8/1BP5/1P4p1/P5P1/6K1 b - - 0 29",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00EH9",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 596,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rd1+ Be1 Rxe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d8d1": {
+        "b4e1": {
+          "d1e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00EH9"
+  },
+  {
+    "fen": "r1n3k1/3R1ppp/2p5/5P2/8/1P2r3/P7/5RK1 w - - 0 34",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00EXM",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 632,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rd8+ Re8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d7d8": {
+        "e3e8": {
+          "d8e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00EXM"
+  },
+  {
+    "fen": "2n3k1/p4ppp/2p1p3/P1NrP3/1N1r4/8/5PPP/1R1R2K1 b - - 0 29",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00EXP",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 586,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rxd1+ Rxd1 Rxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d4d1": {
+        "b1d1": {
+          "d5d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00EXP"
+  },
+  {
+    "fen": "6k1/4qpp1/3p3p/8/2BP4/1PQ5/3n1PPP/6K1 b - - 0 29",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00F2o",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "basic",
+    "rating": 978,
+    "themes": [
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Qe1+ Bf1 Qxf1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e7e1": {
+        "c4f1": {
+          "e1f1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00F2o"
+  },
+  {
+    "fen": "8/1P6/8/7p/3P4/3k1p1P/4p3/4K3 b - - 1 49",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00FND",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "intermediate",
+    "rating": 1915,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Ke3 b8=B f2#。第一手需要考虑全部合法应手。",
+    "solutions": {
+      "d3e3": {
+        "b7b8b": {
+          "f3f2": {}
+        },
+        "b7b8n": {
+          "f3f2": {}
+        },
+        "b7b8q": {
+          "f3f2": {}
+        },
+        "b7b8r": {
+          "f3f2": {}
+        },
+        "d4d5": {
+          "f3f2": {}
+        },
+        "h3h4": {
+          "f3f2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00FND"
+  },
+  {
+    "fen": "r1b1r2k/p1p2p1p/2q1N3/7p/8/b1NPB3/PP3P1P/R3K1R1 w Q - 2 19",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Foc",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 990,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Bd4+ f6 Bxf6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e3d4": {
+        "f7f6": {
+          "d4f6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Foc"
+  },
+  {
+    "fen": "8/1p6/p2q3p/5rk1/1PpNQ1n1/P1P5/6K1/8 w - - 0 41",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00GyL",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "basic",
+    "rating": 1046,
+    "themes": [
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Qxf5+ Kh4 Nf3#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e4f5": {
+        "g5h4": {
+          "d4f3": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00GyL"
+  },
+  {
+    "fen": "5bk1/2R4p/6p1/8/4NP1P/3bP1K1/r7/8 w - - 3 46",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00H8a",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "车与马配合",
+    "difficulty": "basic",
+    "rating": 795,
+    "themes": [
+      "车与马配合"
+    ],
+    "goal": "mate",
+    "hint": "让马守住角落的逃路并保护贴身将军的车。",
+    "explanation": "车与马配合。一条经验证的变化是 Nf6+ Kh8 Rxh7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e4f6": {
+        "g8h8": {
+          "c7h7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00H8a"
+  },
+  {
+    "fen": "q4r1k/1p3Qpp/1n6/3P2pP/2PP2P1/1P6/2K5/5R2 w - - 0 30",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00HAM",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 568,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Qxf8+ Qxf8 Rxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f7f8": {
+        "a8f8": {
+          "f1f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00HAM"
+  },
+  {
+    "fen": "3r2k1/pp3ppp/2p3b1/2n3P1/2B2q1P/5N2/PPP1QP2/4R1K1 w - - 0 24",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00HEh",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "弃子将杀",
+    "difficulty": "basic",
+    "rating": 769,
+    "themes": [
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "换取将杀时，可以考虑允许对方吃掉进攻棋子。",
+    "explanation": "弃子将杀。一条经验证的变化是 Qe8+ Rxe8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e2e8": {
+        "d8e8": {
+          "e1e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00HEh"
+  },
+  {
+    "fen": "4r1k1/pp1qn3/2p4R/6p1/3P2r1/3Q2P1/PP3P1P/6K1 w - - 0 32",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00HZC",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "intermediate",
+    "rating": 1548,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qh7+ Kf8 Rf6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d3h7": {
+        "g8f8": {
+          "h6f6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00HZC"
+  },
+  {
+    "fen": "5rk1/p2q2p1/1p2p1Np/3p3P/3Pb1P1/2P5/PP3R2/6K1 w - - 0 34",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00HzH",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 762,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rxf8+ Kh7 Rh8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f2f8": {
+        "g8h7": {
+          "f8h8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00HzH"
+  },
+  {
+    "fen": "8/8/p2k4/1pp5/7P/1PKP1RP1/7r/8 b - - 1 46",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00HzR",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 940,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 b4+ Kc4 Rc2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "b5b4": {
+        "c3c4": {
+          "h2c2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00HzR"
+  },
+  {
+    "fen": "8/2p1r1kp/5pp1/3P3r/4P3/2N1QbPq/PPP2R1P/5RK1 b - - 4 23",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00IUW",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "弃子将杀",
+    "difficulty": "intermediate",
+    "rating": 1708,
+    "themes": [
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "换取将杀时，可以考虑允许对方吃掉进攻棋子。",
+    "explanation": "弃子将杀。一条经验证的变化是 Qxg3+ Rg2 Qxg2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h3g3": {
+        "f2g2": {
+          "g3g2": {}
+        },
+        "h2g3": {
+          "h5h1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00IUW"
+  },
+  {
+    "fen": "r5k1/pp3ppp/2p5/4pb2/2n2q2/P1P2P2/1P1Q3P/3R1R1K w - - 0 23",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00IqI",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 1409,
+    "themes": [
+      "底线杀",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Qd8+ Rxd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d2d8": {
+        "a8d8": {
+          "d1d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00IqI"
+  },
+  {
+    "fen": "1q3r2/p5k1/1p2pbpp/2p5/2P1p3/2P2PQP/PP3P2/6RK w - - 0 30",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00J1Y",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1093,
+    "themes": [
+      "后与车配合",
+      "引离"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qxg6+ Kh8 Qxh6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g3g6": {
+        "g7h8": {
+          "g6h6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00J1Y"
+  },
+  {
+    "fen": "6k1/5ppp/3rp3/8/8/8/1P3PPP/2R3K1 w - - 0 35",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00JET",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 399,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rc8+ Rd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c1c8": {
+        "d6d8": {
+          "c8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00JET"
+  },
+  {
+    "fen": "7k/pb3rpp/2p5/5p2/3P4/8/PPP2PPP/4R1K1 w - - 0 22",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00JQS",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 560,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Re8+ Rf8 Rxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e1e8": {
+        "f7f8": {
+          "e8f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00JQS"
+  },
+  {
+    "fen": "2r5/1p2k1pp/4p3/1N3p2/5P2/P2nP3/3R2PP/6K1 b - - 1 24",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00JS1",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 528,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rc1+ Rd1 Rxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c8c1": {
+        "d2d1": {
+          "c1d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00JS1"
+  },
+  {
+    "fen": "r6r/1bpnk3/1p1pB3/pP1P4/P3PQP1/2b2N1q/2P2P2/R3R1K1 w - - 0 25",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00JfN",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 937,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qf7+ Kd8 Qxd7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f4f7": {
+        "e7d8": {
+          "f7d7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00JfN"
+  },
+  {
+    "fen": "r1b1k1nr/pp2p2p/2q1Npp1/2n1p3/2B5/2N3B1/PPPR1PPP/2K4R w kq - 0 15",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00JsQ",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "intermediate",
+    "rating": 1987,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rd8+ Kf7 Rf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d2d8": {
+        "e8f7": {
+          "d8f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00JsQ"
+  },
+  {
+    "fen": "8/6pk/1Q1p2n1/4p3/2P3P1/P2PPK1P/1B6/4q3 b - - 2 35",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00KHR",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "basic",
+    "rating": 1447,
+    "themes": [
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Nh4+ Ke4 Qh1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g6h4": {
+        "f3e4": {
+          "e1h1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00KHR"
+  },
+  {
+    "fen": "2k2r2/pp5p/3p4/3Nb1p1/8/1P1P3P/P1PR4/1K3R2 b - - 0 28",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00KVb",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 588,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rxf1+ Rd1 Rxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f8f1": {
+        "d2d1": {
+          "f1d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00KVb"
+  },
+  {
+    "fen": "3r1k2/p2n3p/1p2Bpp1/2r2N2/4q3/6QP/P5P1/5R1K w - - 2 41",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00KYU",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1289,
+    "themes": [
+      "后与象配合",
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qd6+ Ke8 Qe7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g3d6": {
+        "f8e8": {
+          "d6e7": {},
+          "f5g7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00KYU"
+  },
+  {
+    "fen": "R7/1p3kp1/2pK3p/3p1PP1/3r2nP/8/1P6/8 w - - 0 40",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Keu",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 882,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 g6+ Kf6 Rf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g5g6": {
+        "f7f6": {
+          "a8f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Keu"
+  },
+  {
+    "fen": "5rk1/5ppp/1r6/3Qp3/2B1P3/2q3P1/3R1PKP/8 w - - 0 28",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00KhM",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "牵制",
+    "difficulty": "basic",
+    "rating": 1331,
+    "themes": [
+      "牵制",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "检查哪些守子移动后会暴露自己的王，或者失去更贵重的棋子。",
+    "explanation": "牵制。一条经验证的变化是 Qxf7+ Rxf7 Rd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d5f7": {
+        "f8f7": {
+          "d2d8": {}
+        },
+        "g8h8": {
+          "f7f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00KhM"
+  },
+  {
+    "fen": "kr6/1pR4p/p4R2/n7/P3p3/3rB3/6PP/6K1 w - - 1 39",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00LNB",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "弃子将杀",
+    "difficulty": "basic",
+    "rating": 1051,
+    "themes": [
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "换取将杀时，可以考虑允许对方吃掉进攻棋子。",
+    "explanation": "弃子将杀。一条经验证的变化是 Rxa6+ bxa6 Ra7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f6a6": {
+        "b7a6": {
+          "c7a7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00LNB"
+  },
+  {
+    "fen": "r5k1/pbp2ppp/6q1/3p4/3p3r/2P1R1P1/PP2QP1P/R5K1 w - - 0 21",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00LdT",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 587,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Re8+ Rxe8 Qxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e3e8": {
+        "a8e8": {
+          "e2e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00LdT"
+  },
+  {
+    "fen": "4r3/7P/1p4Q1/1b4B1/1k4n1/8/1P2n1P1/4R2K b - - 3 41",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Lh9",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1316,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Ng3+ Kg1 Rxe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e2g3": {
+        "h1g1": {
+          "e8e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Lh9"
+  },
+  {
+    "fen": "2k2br1/1pprn3/p4p2/4p2Q/4P2P/2N1q3/PP4PK/3R4 w - - 0 23",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Lvv",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 722,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qe8+ Rd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h5e8": {
+        "d7d8": {
+          "d1d8": {},
+          "e8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Lvv"
+  },
+  {
+    "fen": "3q1r1k/p3r1pp/1p1b1p2/2p5/3pR2N/1QPn2P1/PP1B1P1P/R5K1 w - - 0 22",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00M92",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 903,
+    "themes": [
+      "后与车配合",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Ng6+ hxg6 Rh4#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h4g6": {
+        "h7g6": {
+          "e4h4": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00M92"
+  },
+  {
+    "fen": "7k/p5pp/2r2q2/2p4Q/8/8/P5PP/3r1R1K w - - 0 30",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00MFe",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1253,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qe8+ Qf8 Qxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h5e8": {
+        "f6f8": {
+          "e8f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00MFe"
+  },
+  {
+    "fen": "r3r1k1/6b1/p2Nn2p/1P1Qp3/6nq/2P3P1/1PB2P2/R1B1R1K1 b - - 0 30",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00MGA",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "basic",
+    "rating": 915,
+    "themes": [
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Qh2+ Kf1 Qxf2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h4h2": {
+        "g1f1": {
+          "h2f2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00MGA"
+  },
+  {
+    "fen": "6k1/3R3p/1p5q/3P4/3QP1pN/6P1/PPr3B1/5K2 b - - 0 25",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00MIY",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1496,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qc1+ Qd1 Qxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h6c1": {
+        "d4d1": {
+          "c1d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00MIY"
+  },
+  {
+    "fen": "rn1qr1k1/1p3ppp/2p2b2/p2p4/3P4/2N2N2/PPP1QPPP/2KRR3 w - - 0 13",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00MS3",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 807,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Qxe8+ Qxe8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e2e8": {
+        "d8e8": {
+          "e1e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00MS3"
+  },
+  {
+    "fen": "2RQ4/p4pp1/4p1kp/8/6PP/4qPK1/1r6/8 w - - 0 36",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Mgf",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1117,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 h5+ Kh7 Qg8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h4h5": {
+        "g6h7": {
+          "d8g8": {},
+          "d8h8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Mgf"
+  },
+  {
+    "fen": "r5k1/pp3ppp/8/3p4/2qP4/4R2P/2P1QPPK/8 w - - 2 22",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00NAM",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 684,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Re8+ Rxe8 Qxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e3e8": {
+        "a8e8": {
+          "e2e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00NAM"
+  },
+  {
+    "fen": "4qr2/pR4pk/2b2p1p/4pPP1/3bB3/3P3Q/P1r4P/4BR1K w - - 1 25",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00NEO",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "advanced",
+    "rating": 2029,
+    "themes": [
+      "后与车配合",
+      "牵制"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qxh6+ Kg8 Rxg7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h3h6": {
+        "h7g8": {
+          "b7g7": {},
+          "h6g7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00NEO"
+  },
+  {
+    "fen": "4rk2/pbp2pp1/1p1N4/3P1q2/QPBP4/1KP2P2/P5r1/R3R3 b - - 0 25",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00NUS",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1244,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qc2+ Ka3 Qb2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f5c2": {
+        "b3a3": {
+          "c2b2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00NUS"
+  },
+  {
+    "fen": "6k1/2P3pp/1P6/4b3/3p4/Br5P/4prP1/R5RK b - - 0 30",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00NUc",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "弃子将杀",
+    "difficulty": "intermediate",
+    "rating": 1514,
+    "themes": [
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "换取将杀时，可以考虑允许对方吃掉进攻棋子。",
+    "explanation": "弃子将杀。一条经验证的变化是 Rxh3+ gxh3 Rh2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "b3h3": {
+        "g2h3": {
+          "f2h2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00NUc"
+  },
+  {
+    "fen": "4r1k1/1p2r3/p1p5/3p1p2/PP1P1P1p/2Q3pP/5PP1/4R1K1 b - - 0 39",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00NaX",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 428,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rxe1+ Qxe1 Rxe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e7e1": {
+        "c3e1": {
+          "e8e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00NaX"
+  },
+  {
+    "fen": "rn4k1/2Rr1ppp/p3p3/2p5/3N4/1P2PKP1/PB3P1P/8 w - - 0 24",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Nj4",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 707,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rc8+ Rd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c7c8": {
+        "d7d8": {
+          "c8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Nj4"
+  },
+  {
+    "fen": "6k1/3P1pp1/4p3/p7/3QR3/3q1PP1/1P3PK1/2r5 b - - 1 37",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00O14",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 996,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qf1+ Kh2 Qh1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d3f1": {
+        "g2h2": {
+          "f1h1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00O14"
+  },
+  {
+    "fen": "1rr3k1/5p1p/p5pQ/4p3/4q3/B1P1P3/PP1R1PPP/2KR4 b - - 0 27",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00OCQ",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1175,
+    "themes": [
+      "后与车配合",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Rxc3+ bxc3 Rb1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c8c3": {
+        "b2c3": {
+          "b8b1": {},
+          "e4b1": {}
+        },
+        "d2c2": {
+          "e4c2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00OCQ"
+  },
+  {
+    "fen": "5rk1/1bR3q1/pQ6/8/6P1/4R3/P7/6K1 b - - 0 28",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00OOp",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1053,
+    "themes": [
+      "后与车配合",
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qxg4+ Rg3 Qxg3#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g7g4": {
+        "e3g3": {
+          "g4g3": {}
+        },
+        "g1h2": {
+          "f8f2": {},
+          "g4g2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00OOp"
+  },
+  {
+    "fen": "r2n2k1/1bq2rpp/1p6/3P4/p3Q3/B3P3/PP3PPP/3R2K1 w - - 0 21",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00P6j",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1325,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qe8+ Rf8 Qxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e4e8": {
+        "f7f8": {
+          "e8f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00P6j"
+  },
+  {
+    "fen": "3r1rk1/4Qppp/8/1ppb4/2Pn1B1n/2N3P1/PP3P2/R2R1K2 b - - 0 21",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Pbs",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "advanced",
+    "rating": 2102,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Bg2+ Ke1 Nhf3#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d5g2": {
+        "f1e1": {
+          "h4f3": {}
+        },
+        "f1g1": {
+          "d4f3": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Pbs"
+  },
+  {
+    "fen": "8/n7/P7/K2k4/P7/7P/5PP1/8 b - - 1 53",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00PvX",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "intermediate",
+    "rating": 1679,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Kc5 f3 Nc6#。第一手需要考虑全部合法应手。",
+    "solutions": {
+      "d5c5": {
+        "f2f3": {
+          "a7c6": {}
+        },
+        "f2f4": {
+          "a7c6": {}
+        },
+        "g2g3": {
+          "a7c6": {}
+        },
+        "g2g4": {
+          "a7c6": {}
+        },
+        "h3h4": {
+          "a7c6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00PvX"
+  },
+  {
+    "fen": "r1bq1k1r/ppppn1pp/2n5/b5N1/4P3/B1P5/P4PPP/RN1QK2R w KQ - 2 10",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00QZ3",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1241,
+    "themes": [
+      "后与象配合",
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qf3+ Ke8 Qf7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d1f3": {
+        "f8e8": {
+          "f3f7": {}
+        },
+        "f8g8": {
+          "f3f7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00QZ3"
+  },
+  {
+    "fen": "8/p1p2k2/1r2rp2/3p1Q2/2qP2R1/2P4P/6PK/4q3 w - - 0 34",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00ROK",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1364,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qh7+ Ke8 Rg8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f5h7": {
+        "f7e8": {
+          "g4g8": {}
+        },
+        "f7f8": {
+          "g4g8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00ROK"
+  },
+  {
+    "fen": "1k5r/ppp1R2p/r4p2/5Q2/3p4/2qP4/2P2PPP/2K1R3 w - - 6 27",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00RYH",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 1029,
+    "themes": [
+      "底线杀",
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Re8+ Rxe8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e7e8": {
+        "h8e8": {
+          "e1e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00RYH"
+  },
+  {
+    "fen": "8/1p2rppk/5q1p/Q4R2/2P5/PP5P/5PP1/5K2 b - - 0 32",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Rk3",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 963,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qa1+ Qe1 Qxe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f6a1": {
+        "a5e1": {
+          "a1e1": {},
+          "e7e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Rk3"
+  },
+  {
+    "fen": "3r1r1k/p6p/1p4pP/2p5/2PbBQ2/2q5/P1P1K3/5R2 w - - 1 35",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Ru6",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 974,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Qxf8+ Rxf8 Rxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f4f8": {
+        "d8f8": {
+          "f1f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Ru6"
+  },
+  {
+    "fen": "rnbqk1nr/ppppbppp/4p3/8/5PP1/5N2/PPPPP2P/RNBQKB1R b KQkq - 0 3",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00SLR",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 677,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Bh4+ Nxh4 Qxh4#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e7h4": {
+        "f3h4": {
+          "d8h4": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00SLR"
+  },
+  {
+    "fen": "5rk1/pp1n1r2/3p2N1/2pQ4/2P5/4P1P1/qP2KPP1/7R w - - 2 25",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Se9",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "intermediate",
+    "rating": 1838,
+    "themes": [
+      "后与车配合",
+      "马后配合",
+      "牵制"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Ne7+ Kg7 Qg5#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g6e7": {
+        "g8g7": {
+          "d5g5": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Se9"
+  },
+  {
+    "fen": "6R1/p4p1p/2p1pp1k/6b1/2N5/6R1/4K1PP/2q5 w - - 2 30",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00SsI",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "双车阶梯杀",
+    "difficulty": "basic",
+    "rating": 1131,
+    "themes": [
+      "双车阶梯杀"
+    ],
+    "goal": "mate",
+    "hint": "用一辆车横切逃路，另一辆车在相邻一线将军。",
+    "explanation": "双车阶梯杀。一条经验证的变化是 Rh3+ Bh4 Rxh4#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g3h3": {
+        "g5h4": {
+          "h3h4": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00SsI"
+  },
+  {
+    "fen": "1r4k1/p4ppp/4p3/p5n1/4P3/1P3PPq/QB3N1P/R5K1 b - - 0 30",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Sz9",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "basic",
+    "rating": 1005,
+    "themes": [
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Nxf3+ Kh1 Qxh2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g5f3": {
+        "g1h1": {
+          "h3h2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Sz9"
+  },
+  {
+    "fen": "1R6/2P5/p5k1/6pp/1P6/6PK/r6P/8 b - - 0 40",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00TFd",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "引离",
+    "difficulty": "basic",
+    "rating": 1031,
+    "themes": [
+      "引离"
+    ],
+    "goal": "mate",
+    "hint": "找出承担关键防守任务的棋子，并把它引离。",
+    "explanation": "引离。一条经验证的变化是 g4+ Kh4 Rxh2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g5g4": {
+        "h3h4": {
+          "a2h2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00TFd"
+  },
+  {
+    "fen": "r3r1k1/pp3pB1/2q3pp/3R4/8/P4Q2/BP3PPP/1b4K1 w - - 0 24",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00TJN",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "双将",
+    "difficulty": "intermediate",
+    "rating": 1850,
+    "themes": [
+      "双将",
+      "闪击将军",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "找一步同时打开一条攻击线并由移动的棋子将军。",
+    "explanation": "双将。一条经验证的变化是 Qxf7+ Kxf7 Rd7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f3f7": {
+        "g8f7": {
+          "d5d7": {}
+        },
+        "g8h7": {
+          "g7c3": {},
+          "g7d4": {},
+          "g7e5": {},
+          "g7f6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00TJN"
+  },
+  {
+    "fen": "4r1k1/p1R1n2p/4N3/5r2/6K1/6PP/P3R3/8 b - - 4 46",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00TQf",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1230,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 h5+ Kh4 Ng6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h7h5": {
+        "g4h4": {
+          "e7g6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00TQf"
+  },
+  {
+    "fen": "7k/2r3p1/1p2p2b/3p2NQ/1q1P4/1p6/5R2/6K1 w - - 2 39",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00TRo",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "intermediate",
+    "rating": 1724,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qe8+ Qf8 Qxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h5e8": {
+        "b4f8": {
+          "e8f8": {},
+          "f2f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00TRo"
+  },
+  {
+    "fen": "1k1r4/1p3Qp1/p2q3p/8/1N6/8/PP3PPP/2R3K1 b - - 0 22",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00TU2",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 623,
+    "themes": [
+      "底线杀",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Qd1+ Rxd1 Rxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d6d1": {
+        "c1d1": {
+          "d8d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00TU2"
+  },
+  {
+    "fen": "r4rk1/6pp/1p1Bp3/p7/P1PP4/4nqP1/Q2R3P/4R1K1 b - - 2 25",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Tya",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "弃子将杀",
+    "difficulty": "basic",
+    "rating": 1095,
+    "themes": [
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "换取将杀时，可以考虑允许对方吃掉进攻棋子。",
+    "explanation": "弃子将杀。一条经验证的变化是 Qf1+ Rxf1 Rxf1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f3f1": {
+        "e1f1": {
+          "f8f1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Tya"
+  },
+  {
+    "fen": "r1b3k1/pp4b1/n1pqprQ1/4p3/2P2PP1/P2B4/1P6/R1B1K2R w KQ - 2 20",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Ueq",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "intermediate",
+    "rating": 1778,
+    "themes": [
+      "后与象配合",
+      "牵制",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Rh8+ Kxh8 Qh7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h1h8": {
+        "g8h8": {
+          "g6h7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Ueq"
+  },
+  {
+    "fen": "3r1rk1/p3R2p/2p2p2/1pP5/1n1P1P2/1q4P1/1B2Q2P/2K1R3 w - - 4 33",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Us6",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1253,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qg4+ Kh8 Qg7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e2g4": {
+        "g8h8": {
+          "g4g7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Us6"
+  },
+  {
+    "fen": "8/6P1/5k1K/8/8/3p4/P2R4/6r1 b - - 2 49",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00V0G",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1104,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rh1+ Rh2 Rxh2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g1h1": {
+        "d2h2": {
+          "h1h2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00V0G"
+  },
+  {
+    "fen": "1k2r3/p2Q1R2/8/1p5p/P1P3p1/8/6PP/7K b - - 0 44",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00VC1",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 418,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Re1+ Rf1 Rxf1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e8e1": {
+        "f7f1": {
+          "e1f1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00VC1"
+  },
+  {
+    "fen": "6nr/1pN2ppp/p2Qbk2/4p3/3Bq3/8/PP2BPPP/5K1R b - - 0 19",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00VSe",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 995,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Qb1+ Bd1 Qxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e4b1": {
+        "e2d1": {
+          "b1d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00VSe"
+  },
+  {
+    "fen": "2k3rB/ppp2p1p/2np4/8/4P3/2NB1b2/PPP2PPP/R4RK1 b - - 0 13",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Vdx",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "闪击将军",
+    "difficulty": "intermediate",
+    "rating": 1503,
+    "themes": [
+      "闪击将军"
+    ],
+    "goal": "mate",
+    "hint": "找挡住己方长程棋子的棋子。移开它往往能带威胁。",
+    "explanation": "闪击将军。一条经验证的变化是 Rxg2+ Kh1 Rg3#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g8g2": {
+        "g1h1": {
+          "g2g3": {},
+          "g2g4": {},
+          "g2g5": {},
+          "g2g6": {},
+          "g2g7": {},
+          "g2g8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Vdx"
+  },
+  {
+    "fen": "4kb1r/p4ppp/Qrn5/2qpP1Bb/8/5N1P/P2N1PP1/R4RK1 w k - 3 17",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00WDP",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1172,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qc8+ Nd8 Qxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "a6c8": {
+        "c6d8": {
+          "c8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00WDP"
+  },
+  {
+    "fen": "r4r2/1ppb1p2/p2p2p1/5P1k/4P3/2PBB1R1/PKP2P1q/8 w - - 5 27",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00WqT",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "双象配合",
+    "difficulty": "intermediate",
+    "rating": 1655,
+    "themes": [
+      "双象配合"
+    ],
+    "goal": "mate",
+    "hint": "两只象分别负责一组颜色的斜线。先检查王的逃路。",
+    "explanation": "双象配合。一条经验证的变化是 Be2+ Kh4 Bg5#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d3e2": {
+        "h5h4": {
+          "e3g5": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00WqT"
+  },
+  {
+    "fen": "2r5/8/8/pNp1r2p/4NppP/1P1k4/2R2K2/8 w - - 0 43",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Wyh",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "弃子将杀",
+    "difficulty": "intermediate",
+    "rating": 1713,
+    "themes": [
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "换取将杀时，可以考虑允许对方吃掉进攻棋子。",
+    "explanation": "弃子将杀。一条经验证的变化是 Rd2+ Kxe4 Nd6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c2d2": {
+        "d3e4": {
+          "b5d6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Wyh"
+  },
+  {
+    "fen": "6r1/p6k/1p4rp/3Q4/8/P7/4Rp1P/5R1K b - - 0 37",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00XoP",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "升变将杀",
+    "difficulty": "basic",
+    "rating": 710,
+    "themes": [
+      "升变将杀"
+    ],
+    "goal": "mate",
+    "hint": "考虑兵升变后的将军路线，也要检查升变为车、象或马。",
+    "explanation": "升变将杀。一条经验证的变化是 Rg1+ Rxg1 fxg1=Q#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g6g1": {
+        "f1g1": {
+          "f2g1q": {},
+          "f2g1r": {},
+          "g8g1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00XoP"
+  },
+  {
+    "fen": "8/pQ3p1k/3q1P1p/6p1/P2p2K1/1P1P3P/2P3P1/8 b - - 0 37",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00XqB",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与王配合",
+    "difficulty": "basic",
+    "rating": 1029,
+    "themes": [
+      "后与王配合"
+    ],
+    "goal": "mate",
+    "hint": "让王保护后，留心对手能否吃掉贴身将军的后。",
+    "explanation": "后与王配合。一条经验证的变化是 Qf4+ Kh5 Qh4#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d6f4": {
+        "g4h5": {
+          "f4h4": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00XqB"
+  },
+  {
+    "fen": "5rk1/3Q1p2/5p1p/2q5/8/8/P1r2PPP/3RR1K1 b - - 5 23",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Y1c",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 831,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qxf2+ Kh1 Qxg2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c5f2": {
+        "g1h1": {
+          "f2g2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Y1c"
+  },
+  {
+    "fen": "8/ppp3p1/2nb1kB1/3r3R/4Q3/4PPq1/PP6/R1B2K2 b - - 4 24",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00YJz",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1090,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Rd1+ Ke2 Qe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d5d1": {
+        "f1e2": {
+          "g3e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00YJz"
+  },
+  {
+    "fen": "b6k/8/1Q4p1/4q2p/5r1P/P1N3R1/1PP3PK/8 b - - 4 35",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00YbZ",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1380,
+    "themes": [
+      "后与车配合",
+      "后与象配合",
+      "牵制"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Rxh4+ Kg1 Qe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f4h4": {
+        "h2g1": {
+          "e5e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00YbZ"
+  },
+  {
+    "fen": "r2qkb1r/p2p3b/1p1Ppp2/2p1Pp2/2P2P1P/4K3/PP2B1P1/3Q3R w kq - 0 22",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Ydr",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1075,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Bh5+ Bg6 Bxg6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e2h5": {
+        "h7g6": {
+          "h5g6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Ydr"
+  },
+  {
+    "fen": "r3kb1r/4ppp1/3q2p1/p2p4/Pp1PN3/8/1PP1QPPP/R1B1R1K1 b kq - 0 17",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Yey",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 929,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qxh2+ Kf1 Qh1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d6h2": {
+        "g1f1": {
+          "h2h1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Yey"
+  },
+  {
+    "fen": "5k2/1R4p1/p3pr1p/3rb3/3P4/8/P1R2pPP/5K2 w - - 0 35",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00Yfr",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "双车阶梯杀",
+    "difficulty": "basic",
+    "rating": 962,
+    "themes": [
+      "双车阶梯杀"
+    ],
+    "goal": "mate",
+    "hint": "用一辆车横切逃路，另一辆车在相邻一线将军。",
+    "explanation": "双车阶梯杀。一条经验证的变化是 Rc8+ Rd8 Rxd8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c2c8": {
+        "d5d8": {
+          "c8d8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Yfr"
+  },
+  {
+    "fen": "r7/pp4kp/6p1/2P2q1n/1PBb1p2/P4P2/3B2PP/2Q1R2K b - - 2 28",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Yy4",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1057,
+    "themes": [
+      "后与象配合",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Ng3+ hxg3 Qh5#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h5g3": {
+        "h2g3": {
+          "f5h5": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Yy4"
+  },
+  {
+    "fen": "1r3b2/5p1k/3P1qRP/r1n1p3/ppB5/P2Q1P2/1PP5/1K6 w - - 1 36",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00ZEc",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "intermediate",
+    "rating": 1691,
+    "themes": [
+      "后与车配合",
+      "双将",
+      "闪击将军"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Rg7+ Kxh6 Qh7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g6g7": {
+        "h7h6": {
+          "d3h7": {}
+        },
+        "h7h8": {
+          "d3h7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00ZEc"
+  },
+  {
+    "fen": "3q2k1/8/Q2p2p1/3P1P1p/1p4nP/1Pp5/2P3P1/5R1K b - - 0 36",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00ZN7",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "basic",
+    "rating": 884,
+    "themes": [
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Qxh4+ Kg1 Qh2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d8h4": {
+        "h1g1": {
+          "h4h2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00ZN7"
+  },
+  {
+    "fen": "6k1/4bpp1/4p3/p2pP1N1/1q1P3P/1P1Q2K1/5P2/8 w - - 1 34",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00ZWD",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "basic",
+    "rating": 809,
+    "themes": [
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Qh7+ Kf8 Qh8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d3h7": {
+        "g8f8": {
+          "h7h8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00ZWD"
+  },
+  {
+    "fen": "2rr1k1b/1q2p3/p1b1P1p1/np3pP1/3P1B2/1P1B1N2/P2N4/2R1K2R w K - 0 28",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00ZcN",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 1198,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rxh8+ Kg7 Be5#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h1h8": {
+        "f8g7": {
+          "f4e5": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00ZcN"
+  },
+  {
+    "fen": "r3kb1r/ppp2pp1/3p4/1P2p3/2P3Qn/2N1P2q/PB1P1P1N/R4RK1 b kq - 0 15",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00Zit",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1132,
+    "themes": [
+      "后与车配合",
+      "引离"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Nf3+ Kh1 Qxh2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h4f3": {
+        "g1h1": {
+          "h3h2": {}
+        },
+        "g4f3": {
+          "h3h2": {}
+        },
+        "h2f3": {
+          "h3g4": {},
+          "h3h1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00Zit"
+  },
+  {
+    "fen": "4r1k1/p4p2/1p3q1p/1P6/3B2p1/P5P1/Q1P2PKP/4R3 b - - 0 32",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00a98",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 1491,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qf3+ Kf1 Qh1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f6f3": {
+        "g2f1": {
+          "f3h1": {}
+        },
+        "g2g1": {
+          "e8e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00a98"
+  },
+  {
+    "fen": "r5k1/pp3ppp/1qn2b2/3r4/4QB2/1P3N2/P4PPP/4R1K1 w - - 0 19",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00aBq",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 834,
+    "themes": [
+      "底线杀",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Qe8+ Rxe8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e4e8": {
+        "a8e8": {
+          "e1e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00aBq"
+  },
+  {
+    "fen": "r2q1rk1/pp2bpp1/2p1b2p/4P3/3PNn2/1P1Q3P/P4BP1/1BR2RK1 w - - 5 26",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00aCb",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 1179,
+    "themes": [
+      "后与象配合",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Nf6+ Bxf6 Qh7#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e4f6": {
+        "e7f6": {
+          "d3h7": {}
+        },
+        "g7f6": {
+          "d3h7": {}
+        },
+        "g8h8": {
+          "d3h7": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00aCb"
+  },
+  {
+    "fen": "r5k1/1p3p2/2p1ppp1/3p4/2nP4/1QB4P/rPP1BPP1/qNKR3R b - - 4 22",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00aDl",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "双车阶梯杀",
+    "difficulty": "basic",
+    "rating": 1359,
+    "themes": [
+      "双车阶梯杀",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "用一辆车横切逃路，另一辆车在相邻一线将军。",
+    "explanation": "双车阶梯杀。一条经验证的变化是 Qxb1+ Kxb1 Ra1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "a1b1": {
+        "c1b1": {
+          "a2a1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00aDl"
+  },
+  {
+    "fen": "r6k/2p2Qpp/p7/4b3/8/8/1PP1KR2/2q5 w - - 1 25",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00awK",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 605,
+    "themes": [
+      "底线杀",
+      "弃子将杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Qf8+ Rxf8 Rxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f7f8": {
+        "a8f8": {
+          "f2f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00awK"
+  },
+  {
+    "fen": "r1b4k/1pp3p1/1b1p1q1p/1p5Q/P1P1Bp2/3P4/6PP/5R1K w - - 2 24",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00ax2",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 636,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qe8+ Qf8 Qxf8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "h5e8": {
+        "f6f8": {
+          "e8f8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00ax2"
+  },
+  {
+    "fen": "r1b1k1nr/pppp2pp/3b1p2/3N2B1/3p4/8/PP1KBPPP/4R2R w kq - 0 12",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00bou",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "双将",
+    "difficulty": "basic",
+    "rating": 1445,
+    "themes": [
+      "双将",
+      "闪击将军"
+    ],
+    "goal": "mate",
+    "hint": "找一步同时打开一条攻击线并由移动的棋子将军。",
+    "explanation": "双将。一条经验证的变化是 Bh5+ Kd8 Re8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e2h5": {
+        "e8d8": {
+          "e1e8": {}
+        },
+        "e8f8": {
+          "e1e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00bou"
+  },
+  {
+    "fen": "6k1/5ppp/8/8/1P2p3/3bQpP1/1q1P1K1P/R1r5 w - - 0 31",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00cJo",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 885,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Ra8+ Rc8 Rxc8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "a1a8": {
+        "c1c8": {
+          "a8c8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00cJo"
+  },
+  {
+    "fen": "2bqkb1r/4p1p1/p6p/1pNPpp2/2r5/P1N1n3/1P2QPPP/R4RK1 w k - 0 19",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00csH",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "马后配合",
+    "difficulty": "intermediate",
+    "rating": 1574,
+    "themes": [
+      "马后配合"
+    ],
+    "goal": "mate",
+    "hint": "观察马控制的要点，找后进入王区的机会。",
+    "explanation": "马后配合。一条经验证的变化是 Qh5+ g6 Qxg6#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e2h5": {
+        "g7g6": {
+          "h5g6": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00csH"
+  },
+  {
+    "fen": "7R/pp1n1p2/1kp1p3/3p4/5P2/2N1q3/PPP4Q/1K6 b - - 7 28",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00dYE",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 642,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Qe1+ Nd1 Qxd1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e3e1": {
+        "c3d1": {
+          "e1d1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00dYE"
+  },
+  {
+    "fen": "6k1/5ppp/8/1r2rP2/6P1/2RK3P/8/7B w - - 1 48",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00dpQ",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "底线杀",
+    "difficulty": "basic",
+    "rating": 570,
+    "themes": [
+      "底线杀"
+    ],
+    "goal": "mate",
+    "hint": "观察王的底线和挡住逃路的己方兵。",
+    "explanation": "底线杀。一条经验证的变化是 Rc8+ Re8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "c3c8": {
+        "e5e8": {
+          "c8e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00dpQ"
+  },
+  {
+    "fen": "6k1/1Q4p1/p1p4p/3pP3/P3bq2/2N4P/1P4P1/5B1K b - - 2 26",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00dzT",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与象配合",
+    "difficulty": "basic",
+    "rating": 866,
+    "themes": [
+      "后与象配合"
+    ],
+    "goal": "mate",
+    "hint": "沿象控制的斜线寻找后能安全到达的将军格。",
+    "explanation": "后与象配合。一条经验证的变化是 Qxf1+ Kh2 Qxg2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "f4f1": {
+        "h1h2": {
+          "f1g2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00dzT"
+  },
+  {
+    "fen": "6k1/ppp1r1pp/8/8/2r5/2P5/P5PP/3R1RK1 w - - 0 27",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00eAX",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "双车阶梯杀",
+    "difficulty": "basic",
+    "rating": 694,
+    "themes": [
+      "双车阶梯杀"
+    ],
+    "goal": "mate",
+    "hint": "用一辆车横切逃路，另一辆车在相邻一线将军。",
+    "explanation": "双车阶梯杀。一条经验证的变化是 Rd8+ Re8 Rxe8#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d1d8": {
+        "e7e8": {
+          "d8e8": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00eAX"
+  },
+  {
+    "fen": "8/6p1/5p1p/R2b2kP/6P1/1r3PK1/8/8 w - - 5 62",
+    "side": "w",
+    "turn": "w",
+    "id": "lichess-00eCY",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 695,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Rxd5+ f5 Rxf5#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "a5d5": {
+        "f6f5": {
+          "d5f5": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00eCY"
+  },
+  {
+    "fen": "4r1k1/p1p2ppp/2p1r3/3q4/P2B4/1P1P4/2Q2PPP/2R1R1K1 b - - 0 21",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00eNe",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 891,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Rxe1+ Rxe1 Rxe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "e6e1": {
+        "c1e1": {
+          "e8e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00eNe"
+  },
+  {
+    "fen": "5rk1/2p3p1/1p1p4/3Pp2p/1PP1N1q1/4Q2N/6PP/6K1 b - - 0 29",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00f9v",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "后与车配合",
+    "difficulty": "basic",
+    "rating": 844,
+    "themes": [
+      "后与车配合"
+    ],
+    "goal": "mate",
+    "hint": "找后和车互相保护、同时切断直线逃路的位置。",
+    "explanation": "后与车配合。一条经验证的变化是 Qd1+ Qe1 Qxe1#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "g4d1": {
+        "e3e1": {
+          "d1e1": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00f9v"
+  },
+  {
+    "fen": "rn1qk2r/ppp2ppp/3p2b1/2bP4/2P1P1P1/P1N1p2P/1P2P1B1/R1BQK1NR b KQkq - 0 10",
+    "side": "b",
+    "turn": "b",
+    "id": "lichess-00fSz",
+    "type": "mate",
+    "group": "mate2",
+    "mate": 2,
+    "title": "王的逃路",
+    "difficulty": "basic",
+    "rating": 889,
+    "themes": [
+      "王的逃路"
+    ],
+    "goal": "mate",
+    "hint": "逐个检查对方王的逃格、挡将与吃掉进攻棋子的可能。",
+    "explanation": "王的逃路。一条经验证的变化是 Qh4+ Kf1 Qf2#。沿将军路线封锁逃格，直到对方无解。",
+    "solutions": {
+      "d8h4": {
+        "e1f1": {
+          "h4f2": {}
+        }
+      }
+    },
+    "source": "https://lichess.org/training/00fSz"
+  }
+]

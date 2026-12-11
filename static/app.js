@@ -1,6 +1,6 @@
 import { Chess } from "./vendor/chess.js";
 import { Engine } from "./engine.js";
-import { Training } from "./training.js";
+import { Training, legacyPuzzles } from "./training.js";
 import { Editor, validFen } from "./editor.js";
 import { BoardMotion, motionDuration } from "./board-motion.js";
 
@@ -15,13 +15,7 @@ const opponent = side => side === "w" ? "b" : "w";
 const resultFor = side => side === "w" ? "1-0" : "0-1";
 const offerNames = { undo: "悔棋", draw: "和棋", rematch: "交换颜色再战" };
 const roomCode = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/;
-const puzzles = [
-  { name: "后与王 · 一步杀", fen: "7k/8/5KQ1/8/8/8/8/8 w - - 0 1", goal: "白方先走，在一步内将杀。", moves: 1 },
-  { name: "车与王 · 一步杀", fen: "k7/8/1K6/8/8/8/8/7R w - - 0 1", goal: "白方先走，在一步内将杀。", moves: 1 },
-  { name: "底线杀 · 一步杀", fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", goal: "白方先走，在一步内将杀。", moves: 1 },
-  { name: "后对单王 · 练习将杀", fen: "8/6k1/8/8/4K3/8/8/3Q4 w - - 0 1", goal: "与电脑对弈，将杀对方的王。" },
-  { name: "车对单王 · 练习将杀", fen: "8/6k1/8/8/4K3/8/8/3R4 w - - 0 1", goal: "与电脑对弈，练习用车和王将杀。" },
-];
+
 
 const memoryStorage = new Map();
 function get(key, fallback = null) {
@@ -47,6 +41,7 @@ let watch = false;
 let session = 0;
 let socket = null;
 let reconnectTimer;
+let defenseTimer;
 let connected = false;
 let receivedAt = 0;
 let selected = null;
@@ -170,6 +165,7 @@ function resetView(side = "w") {
 
 function navigate(next, { updateUrl = true } = {}) {
   stopShared();
+  clearTimeout(defenseTimer);
   playingEngine.close();
   mode = next;
   localGame = archiveGame = null;
@@ -347,7 +343,9 @@ function selectSquare(square) {
     requestMove(selected, square);
     return;
   } else {
-    selected = turnBoard.get(square)?.color === turnBoard.turn() ? square : null;
+    const friendly = turnBoard.get(square)?.color === turnBoard.turn();
+    if (mode === "drill" && selected && !friendly) training.feedback("这步不符合走棋规则。", false, localGame);
+    selected = friendly ? square : null;
   }
   drawBoard();
 }
@@ -355,7 +353,13 @@ function selectSquare(square) {
 function requestMove(from, to) {
   if (!canMove() || !from || from === to) return;
   const choices = turnBoard.moves({ square: from, verbose: true }).filter(move => move.to === to);
-  if (!choices.length) { selected = null; dragReturn(); drawBoard(); return; }
+  if (!choices.length) {
+    selected = null;
+    dragReturn();
+    if (mode === "drill") training.feedback("这步不符合走棋规则。", false, localGame);
+    else drawBoard();
+    return;
+  }
   if (!choices[0].promotion) { submitMove(from + to); return; }
   const dialog = $("#promotion");
   const side = turnBoard.turn();
@@ -377,6 +381,12 @@ async function submitMove(uci) {
     dragReturn();
     drawBoard();
   } else {
+    if (mode === "drill" && !training.accepted(uci, localGame)) {
+      dragReturn();
+      training.feedback("这步合法，但对方有办法逃脱。再试一次。", true, localGame);
+      return;
+    }
+    if (mode === "drill" && training.current.item.type === "mate") training.current.feedback = "正确。";
     commitLocal(uci);
     queueEngine();
   }
@@ -535,7 +545,7 @@ function render() {
   if (mode === "history") renderHistory();
   $("#board-status").textContent = mode === "editor" ? colors[editor.data.turn] + "先走" : !game ? "标准开局" : replay !== null ?
     "复盘 · " + (viewPly() === 0 ? "起始局面" : record[viewPly() - 1].san) : game.finished ? resultTitle(game.result) :
-    state && !game.active ? "等棋友入座后开局" : localGame?.thinking ? "电脑思考中…" :
+    state && !game.active ? "等棋友入座后开局" : localGame?.thinking ? (mode === "drill" && training.current.item.type === "mate" ? "对方应手中…" : "电脑思考中…") :
     colors[turnBoard.turn()] + "走棋" + (turnBoard.isCheck() ? " · 将军" : "");
   $("#footer-status").textContent = mode === "room" ? (connected ? "联机已连接" : "连接中 · 自动重连") :
     mode === "playing" ? "本机练习" : "双人联机与本机练习";
@@ -564,7 +574,7 @@ function persistLocal() {
 
 function newLocal(settings) {
   navigate("playing");
-  const puzzle = settings.mode === "puzzle" ? puzzles[settings.puzzle] : null;
+  const puzzle = settings.mode === "puzzle" ? legacyPuzzles[settings.puzzle] : null;
   const fen = puzzle?.fen || settings.fen || initial;
   const side = ["human", "analysis"].includes(settings.mode) ? null : settings.side === "random" ?
     (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? "w" : "b")
@@ -637,6 +647,16 @@ async function queueEngine() {
   current.engineFailed = false;
   render();
   try {
+    if (mode === "drill" && training.current.item.type === "mate") {
+      const move = training.defense(current);
+      if (!move) throw new Error("这道题缺少防守分支。");
+      defenseTimer = setTimeout(() => {
+        if (localGame !== current || current.finished) return;
+        current.thinking = false;
+        commitLocal(move);
+      }, motionDuration(speed) + 65);
+      return;
+    }
     const result = await playingEngine.search(turnBoard.fen(), {
       level: current.level, ms: [140, 270, 450, 950][[0, 6, 12, 20].indexOf(current.level)] ?? 420,
       position: enginePosition(record.length),
@@ -911,10 +931,7 @@ $("#take-seat").onsubmit = event => {
 $("#local-form [name=mode]").onchange = event => {
   const value = event.target.value;
   visible($("#engine-options"), value === "engine");
-  visible($("#puzzle-options"), value === "puzzle");
-  visible($("#local-fen-label"), value !== "puzzle");
 };
-$("#local-form [name=puzzle]").replaceChildren(...puzzles.map((item, index) => new Option(item.name, index)));
 $("#local-form").onsubmit = event => {
   event.preventDefault();
   try {
@@ -1200,13 +1217,14 @@ $("#editor-launch").onclick = async event => {
 };
 
 training = new Training({
-  get, put, render, board: () => turnBoard,
+  get, put, render, board: () => turnBoard, game: () => localGame,
   hint: fen => reviewEngine.search(fen, { ms: 650, position: enginePosition(record.length) }),
   stopHint: () => { if (reviewEngine.request || reviewEngine.startup) reviewEngine.close(); },
   finish: (result, reason) => {
     if (!localGame || localGame.finished) return;
     localGame.thinking = false;
     playingEngine.close();
+    clearTimeout(defenseTimer);
     training.invalidateHint();
     endLocal(result, reason);
   },
@@ -1215,7 +1233,7 @@ training = new Training({
     localGame = {
       id: "drill-" + crypto.randomUUID(), mode: "drill", fen: run.fen, side: run.color, moves,
       level: 20, result: "*", finished: null,
-      names: { [run.color]: get("name", "") || "棋手", [opponent(run.color)]: "Stockfish" },
+      names: { [run.color]: get("name", "") || "棋手", [opponent(run.color)]: run.item.type === "mate" ? "题库防守" : "Stockfish" },
     };
     resetView(run.color);
     updateBoard();
