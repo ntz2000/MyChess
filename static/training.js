@@ -1,3 +1,4 @@
+import { randomHex } from "./random-id.js";
 import { Chess } from "./vendor/chess.js";
 
 export const trainingGroups = {
@@ -414,7 +415,7 @@ export class Training {
     const id = run.item.id;
     this.records = { ...this.host.get("training-progress", this.records) };
     const previous = this.records[id];
-    const resultId = crypto.randomUUID();
+    const resultId = randomHex();
     run.resultUndo = { resultId, previous, previousBatch: this.batch[id] };
     const tally = previous ? { ...previous } : { attempts: 0, completed: 0, hints: 0, ms: 0 };
     tally.first ??= ok && !run.errors;

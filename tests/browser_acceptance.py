@@ -21,6 +21,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 SCREENSHOTS = ROOT / "output" / "playwright"
+HTTP_TEST_HOST = "mychess-http.test"
 sys.path.insert(0, str(ROOT / "tools"))
 from puzzle_rules import forced_tree
 
@@ -486,18 +487,36 @@ def data(group):
     return json.loads((ROOT / "static" / "data" / (group + ".json")).read_text(encoding="utf-8"))
 
 
+def choose_drill(page, item):
+    page.locator('.nav [data-page=training]').click()
+    page.locator('#training-category').select_option(item["group"])
+    page.locator('#training-quantity').select_option("1")
+    page.locator('#training-position').select_option(item["id"])
+    page.locator('#training-start').click()
+    expect(page.locator('#drill-title')).to_contain_text(item["title"])
+
+
+def drill_moves(page):
+    return page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves")
+
+
+def complete_endgame(page, item, depth):
+    proof = forced_tree(chess.Board(item["fen"]), depth)
+    assert proof, item["id"]
+    choose_drill(page, item)
+    while proof:
+        move = next(iter(proof))
+        length = len(drill_moves(page))
+        click_move(page, move)
+        proof = proof[move]
+        if proof:
+            page.wait_for_function("""n => JSON.parse(localStorage.getItem('quiet-chess.training-session'))
+                .state.moves.length === n""", arg=length + 2, timeout=20000)
+            proof = proof[drill_moves(page)[-1]]
+    expect(page.locator("#drill-result")).to_contain_text("练习完成")
+
+
 def training(page):
-    def choose(item):
-        page.locator('.nav [data-page=training]').click()
-        page.locator('#training-category').select_option(item["group"])
-        page.locator('#training-quantity').select_option("1")
-        page.locator('#training-position').select_option(item["id"])
-        page.locator('#training-start').click()
-        expect(page.locator('#drill-title')).to_contain_text(item["title"])
-
-    def history():
-        return page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves")
-
     page.locator('.nav [data-page=training]').click()
     expect(page.locator('#training-load')).to_contain_text('/ 90')
     screenshot(page, "05-training-laptop.png")
@@ -509,7 +528,7 @@ def training(page):
     page.locator("#training-color").select_option("b")
     for group in ("KQK", "KRK", "KRRK", "KBBK", "KQRK", "KBNK"):
         item = next(item for item in endgames if item["group"] == group)
-        choose(item)
+        choose_drill(page, item)
         expect(page.locator('#drill-lesson .current-step')).to_be_visible()
         for _ in range(3):
             page.locator('#drill-hint').click()
@@ -525,37 +544,25 @@ def training(page):
     page.locator("#training-color").select_option("w")
     for identity, depth in (("kqk-03", 2), ("krk-03", 2), ("krrk-02", 2), ("kbbk-03", 3)):
         item = next(item for item in endgames if item["id"] == identity)
-        proof = forced_tree(chess.Board(item["fen"]), depth)
-        assert proof, identity
-        choose(item)
-        while proof:
-            move = next(iter(proof))
-            length = len(history())
-            click_move(page, move)
-            proof = proof[move]
-            if proof:
-                page.wait_for_function("""n => JSON.parse(localStorage.getItem('quiet-chess.training-session'))
-                    .state.moves.length === n""", arg=length + 2, timeout=20000)
-                proof = proof[history()[-1]]
-        expect(page.locator("#drill-result")).to_contain_text("练习完成")
+        complete_endgame(page, item, depth)
     print("Completed KQK, KRK, KRRK and KBBK checkmates against Stockfish")
 
     endgame = next(item for item in endgames if item["id"] == "kqk-03")
     win = next(iter(forced_tree(chess.Board(endgame["fen"]), 2)))
-    choose(endgame)
+    choose_drill(page, endgame)
     click_move(page, win)
     page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
     confirm_undo(page)
-    assert history() == []
+    assert drill_moves(page) == []
     expect(page.locator("#drill-count")).to_contain_text("已用 0 步")
     click_move(page, win)
     confirm_undo(page)
     expect(page.locator("#board-status")).to_contain_text("白方走棋")
-    assert history() == []
+    assert drill_moves(page) == []
 
     tactic = data("mate2")[0]
     first = next(iter(tactic["solutions"]))
-    choose(tactic)
+    choose_drill(page, tactic)
     expect(page.locator("#board-undo")).to_be_disabled()
     page.evaluate("""move => {
       document.querySelector('[data-square=' + move.slice(0, 2) + ']').click();
@@ -566,17 +573,17 @@ def training(page):
       document.querySelector("#board-dialog-confirm").click();
     }""", first)
     page.wait_for_timeout(1700)
-    assert history() == []
+    assert drill_moves(page) == []
     expect(page.locator("#drill-feedback")).to_contain_text("已悔棋")
     delay = wait_for_reply(page, first, "quiet-chess.training-session")
     confirm_undo(page)
-    assert history() == []
+    assert drill_moves(page) == []
     page.reload()
     expect(page.locator("#drill-count")).to_contain_text("已用 0 步")
     expect(page.locator("#board-undo")).to_be_disabled()
     click_move(page, first)
     page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves.length === 2""")
-    mate = next(iter(tactic["solutions"][first][history()[-1]]))
+    mate = next(iter(tactic["solutions"][first][drill_moves(page)[-1]]))
     click_move(page, mate)
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
     read_attempts = """id => JSON.parse(localStorage.getItem('quiet-chess.training-progress'))[id]?.attempts || 0"""
@@ -598,13 +605,13 @@ def training(page):
                     any(len(branch) > 1 for branch in item["solutions"].values())))
         answers = item["solutions"]
         if depth == 1:
-            choose(item)
+            choose_drill(page, item)
             screenshot(page, "06-mate-in-one-laptop.png")
             board = chess.Board(item["fen"])
             wrong = next(move.uci() for move in board.legal_moves if move.uci() not in answers and not move.promotion)
             click_move(page, wrong)
             expect(page.locator('#drill-feedback')).to_contain_text("这步合法")
-            assert history() == []
+            assert drill_moves(page) == []
             for _ in range(4):
                 page.locator('#drill-hint').click()
             expect(page.locator('#drill-explain')).to_contain_text("强制解法")
@@ -622,22 +629,22 @@ def training(page):
             primary = next(move for move, branch in answers.items() if len(branch) > 1)
             defenses = []
             for _ in range(2 if depth == 2 else 1):
-                choose(item)
+                choose_drill(page, item)
                 click_move(page, primary)
                 page.wait_for_function("""() => JSON.parse(localStorage.getItem('quiet-chess.training-session'))
                     .state.moves.length === 2""")
-                reply = history()[-1]
+                reply = drill_moves(page)[-1]
                 defenses.append(reply)
                 subtree = answers[primary][reply]
                 while subtree:
                     move = list(subtree)[-1]
-                    length = len(history())
+                    length = len(drill_moves(page))
                     click_move(page, move)
                     subtree = subtree[move]
                     if subtree:
                         page.wait_for_function("""n => JSON.parse(localStorage.getItem('quiet-chess.training-session'))
                             .state.moves.length === n""", arg=length + 2)
-                        subtree = subtree[history()[-1]]
+                        subtree = subtree[drill_moves(page)[-1]]
                 expect(page.locator('#drill-result')).to_contain_text("练习完成")
             if depth == 2:
                 assert len(set(defenses)) == 2, defenses
@@ -792,15 +799,60 @@ def visual(browser, url, errors):
     print("Visual: 1920×1080, 1366×768, 440×956, 390×844, 360×800, dark and light, no scroll or clipped controls, touch drag")
 
 
+def plain_http_training(browser, address, errors):
+    context = browser.new_context(service_workers="block")
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    # Use a non-loopback hostname so HTTP does not inherit localhost's secure-context exception.
+    page.goto(f"http://{HTTP_TEST_HOST}:{urlsplit(address).port}/")
+    assert page.evaluate("[isSecureContext, typeof crypto.randomUUID]") == [False, "undefined"]
+
+    for category in ("KQK", "KRK", "KRRK", "KQRK", "KBNK", "pawn", "mate1", "mate2", "mate3"):
+        page.locator('.nav [data-page=training]').click()
+        page.locator("#training-category").select_option(category)
+        page.locator("#training-start").click()
+        expect(page.locator("#training-drill")).to_be_visible()
+        item = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.training-session')).run.item")
+        assert category in (item["group"], item["type"]), (category, item["id"])
+
+    bishops = next(item for item in data("endgames") if item["id"] == "kbbk-03")
+    complete_endgame(page, bishops, 3)
+    last_move = drill_moves(page)[-1]
+    page.reload()
+    expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    confirm_undo(page)
+    expect(page.locator("#drill-result")).to_be_hidden()
+    click_move(page, last_move)
+    expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    book = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.training-progress'))")
+    assert book[bishops["id"]]["attempts"] == 1
+
+    page.locator("#home").click()
+    page.locator('[data-page=daily]').click()
+    page.locator('#training-start').click()
+    expect(page.locator('#drill-title')).to_contain_text("一步杀")
+    page.locator("#home").click()
+    page.locator('.landing [data-page=editor]').click()
+    page.locator("#editor-mode").select_option("save")
+    page.locator("#editor-launch").click()
+    expect(page.locator("#editor-error")).to_have_text("已保存个人残局。")
+    page.locator('.nav [data-page=training]').click()
+    page.locator("#training-category").select_option("personal")
+    page.locator("#training-start").click()
+    expect(page.locator("#drill-title")).to_have_text("自定义残局 1")
+    context.close()
+    print("Plain HTTP: all mate depths and endgame starts, KBBK completion, refresh and undo, daily and personal drills")
+
+
 def offline(browser, url, errors):
     context = browser.new_context()
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.3')")
+    page.evaluate("caches.open('quiet-chess-v1.1.4')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.4"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.5"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
@@ -859,7 +911,8 @@ def main():
             iphone_webkit(playwright.webkit.launch(), address, errors)
             assert not errors, errors
             return
-        browser = playwright.chromium.launch(executable_path=args.browser_executable)
+        browser_args = [] if args.url else ["--no-proxy-server", f"--host-resolver-rules=MAP {HTTP_TEST_HOST} 127.0.0.1"]
+        browser = playwright.chromium.launch(executable_path=args.browser_executable, args=browser_args)
         print("Chromium", browser.version)
         online(browser, address, errors)
         context = browser.new_context(viewport={"width": 1366, "height": 768}, service_workers="block")
@@ -876,6 +929,8 @@ def main():
         context.close()
         visual(browser, address, errors)
         offline(browser, address, errors)
+        if not args.url:
+            plain_http_training(browser, address, errors)
         assert not errors, errors
         print("Chromium UI acceptance passed.")
 

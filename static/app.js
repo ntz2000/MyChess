@@ -1,3 +1,4 @@
+import { randomHex } from "./random-id.js";
 import { Chess } from "./vendor/chess.js";
 import { Engine } from "./engine.js";
 import { Training, legacyPuzzles } from "./training.js";
@@ -31,8 +32,7 @@ function put(key, value) {
   catch { /* Continue on browsers with storage disabled. */ }
 }
 
-const token = get("token") || [...crypto.getRandomValues(new Uint8Array(32))]
-  .map(byte => byte.toString(16).padStart(2, "0")).join("");
+const token = get("token") || randomHex(32);
 put("token", token);
 
 let mode = "home";
@@ -1436,7 +1436,7 @@ $("#editor-launch").onclick = async event => {
     if (next === "save") {
       const saved = get("personal-puzzles", []);
       if (saved.some(item => item.fen === fen && item.side === side)) throw new Error("这个局面和执棋颜色已经保存。");
-      put("personal-puzzles", [...saved, { id: "personal-" + crypto.randomUUID(), fen, side, name: "自定义残局 " + (saved.length + 1) }]);
+      put("personal-puzzles", [...saved, { id: "personal-" + randomHex(), fen, side, name: "自定义残局 " + (saved.length + 1) }]);
       editorMessage("已保存个人残局。");
     } else if (next === "online") {
       const expected = session;
@@ -1464,7 +1464,7 @@ training = new Training({
     navigate("drill");
     history.replaceState(null, "", "/?training=1");
     localGame = {
-      id: "drill-" + crypto.randomUUID(), mode: "drill", fen: run.fen, side: run.color, moves,
+      id: "drill-" + randomHex(), mode: "drill", fen: run.fen, side: run.color, moves,
       level: 20,
       names: { [run.color]: get("name", "") || "棋手", [opponent(run.color)]: run.item.type === "mate" ? "题库防守" : "Stockfish" },
       result: saved.result || "*", finished: saved.finished || null, reason: saved.reason,
