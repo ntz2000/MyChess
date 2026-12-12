@@ -109,6 +109,66 @@ def measure_move(page, start, target):
     print(f"Animation {duration} ms, y samples {[round(y, 1) for y in samples]}, retained DOM node: {retained}")
 
 
+def shared_study(w, b, watch):
+    w.locator('[data-tab=review]').click()
+    expect(w.locator("#analyze")).to_be_hidden()
+    w.locator("#study-request").click()
+    expect(b.locator("#board-dialog-title")).to_contain_text("邀请共同分析")
+    b.locator("#board-dialog-cancel").click()
+    expect(w.locator("#study-start")).to_have_text("邀请分析")
+    w.locator("#study-start").click()
+    b.locator("#board-dialog-confirm").click()
+    for page in (w, b, watch):
+        expect(page.locator("#room-title")).to_contain_text("共同分析")
+        expect(page.locator("#board-undo")).to_be_hidden()
+    expect(watch.locator("#study-actions")).to_be_hidden()
+    expect(watch.locator(".movable")).to_have_count(0)
+    expect(w.locator("#analysis-summary")).to_contain_text("建议", timeout=20000)
+    expect(w.locator(".board-guide path")).to_have_count(1)
+    click_move(w, "d8d5")
+    observe_piece(b, "d5", "bq")
+    click_move(b, "b1c3")
+    observe_piece(watch, "c3", "wn")
+    w.reload()
+    observe_piece(w, "c3", "wn")
+    w.locator("#study-back").click()
+    observe_piece(b, "b1", "wn")
+    b.locator("#study-reset").click()
+    observe_piece(w, "d5", "wp")
+    w.locator("[data-tab=moves]").click()
+    w.locator("[data-replay=start]").click()
+    click_move(w, "c2c4")
+    observe_piece(b, "c4", "wp")
+    b.locator("#study-resume").click()
+    for page in (w, b, watch):
+        expect(page.locator("#room-title")).to_have_text("对局进行中")
+        observe_piece(page, "d5", "wp")
+        observe_piece(page, "c2", "wp")
+        expect(page.locator(".board-guide path")).to_have_count(0)
+        expect(page.locator("#move-list button")).to_have_count(3)
+    print("Shared analysis: consent, automatic Stockfish, synchronized trials, rewind, reset, spectator, reload and resume")
+
+
+def local_study(page):
+    local(page)
+    click_move(page, "f2f3")
+    page.locator("#study-start").click()
+    for move in ("e7e5", "g2g4", "d8h4"):
+        click_move(page, move)
+    expect(page.locator("#board-status")).to_contain_text("试走 · 将杀")
+    page.locator("#home").click()
+    page.locator("[data-local-mode=human]").click()
+    page.locator("#resume-local").click()
+    observe_piece(page, "h4", "bq")
+    page.locator("#study-resume").click()
+    observe_piece(page, "f3", "wp")
+    observe_piece(page, "d8", "bq")
+    expect(page.locator("#move-list button")).to_have_count(1)
+    click_move(page, "c7c5")
+    observe_piece(page, "c5", "bp")
+    print("Same-screen analysis: trial mate, reopen, restore original line and continue")
+
+
 def online(browser, url, errors):
     contexts = [browser.new_context(viewport={"width": 1920, "height": 1080}, service_workers="block")
                 for _ in range(3)]
@@ -162,6 +222,7 @@ def online(browser, url, errors):
     observe_piece(b, "d5", "wp")
     expect(w.locator("#near-player .captured-piece")).to_have_count(1)
     screenshot(w, "02-online-desktop.png")
+    shared_study(w, b, watch)
 
     w.locator('[data-tab=chat]').click()
     w.locator("#chat-form input").fill("这局走 d5")
@@ -741,6 +802,12 @@ def iphone_webkit(browser, url, errors):
     expect(page.locator("#room-title")).to_have_text("对局进行中")
     click_move(page, "d2d4")
     observe_piece(guest, "d4", "wp")
+    page.locator("#study-start").tap()
+    guest.locator("#board-dialog-confirm").tap()
+    expect(page.locator("#study-actions")).to_be_visible()
+    layout(page)
+    guest.locator("#study-resume").tap()
+    expect(page.locator("#room-title")).to_have_text("对局进行中")
     page.locator("#board-undo").tap()
     page.locator("#board-dialog-confirm").tap()
     expect(guest.locator("#board-dialog")).to_be_visible()
@@ -814,7 +881,8 @@ def plain_http_training(browser, address, errors):
     # Use a non-loopback hostname so HTTP does not inherit localhost's secure-context exception.
     page.goto(f"http://{HTTP_TEST_HOST}:{urlsplit(address).port}/")
     assert page.evaluate("[isSecureContext, typeof crypto.randomUUID]") == [False, "undefined"]
-    assert modules == {path: ("v=1.1.6", "no-cache") for path in ("/static/app.js", "/static/training.js")}
+    assert modules == {"/static/app.js": ("v=1.1.7", "no-cache"),
+                       "/static/training.js": ("v=1.1.6", "no-cache")}
 
     for category in ("KQK", "KRK", "KRRK", "KQRK", "KBNK", "pawn", "mate1", "mate2", "mate3"):
         page.locator('.nav [data-page=training]').click()
@@ -875,10 +943,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.5')")
+    page.evaluate("caches.open('quiet-chess-v1.1.6')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.6"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.7"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
@@ -947,6 +1015,7 @@ def main():
         page = context.new_page()
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(address)
+        local_study(page)
         special_moves(page)
         computer_undo(page)
         local_handicap(page)

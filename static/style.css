@@ -240,6 +240,9 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 #room-handicap{margin-top:5px;color:var(--good)}
 
 .board-actions{display:flex;gap:8px;margin:4px 0 6px}
+#study-start{color:var(--accent)}
+#study-actions button{flex:1;padding-inline:4px}
+#study-actions:not([hidden]) + .board-tools .board-status{color:var(--good);font-weight:650}
 .board-action{min-height:38px;padding-inline:16px}
 .board-action span[aria-hidden]{font-size:1.2em;margin-inline-end:4px}
 .board-dialog h2{margin:0;overflow-wrap:anywhere}

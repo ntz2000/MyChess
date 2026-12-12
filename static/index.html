@@ -8,8 +8,8 @@
   <title>静棋 · 国际象棋</title>
   <link rel="icon" href="/static/icon-192.png">
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/style.css">
-  <script type="module" src="/static/app.js?v=1.1.6"></script>
+  <link rel="stylesheet" href="/static/style.css?v=1.1.7">
+  <script type="module" src="/static/app.js?v=1.1.7"></script>
 </head>
 <body>
   <header class="topbar">
@@ -47,9 +47,15 @@
           <span aria-hidden="true">↶</span> <span id="board-undo-label">悔棋</span>
         </button>
       </div>
+      <div id="study-actions" class="board-actions" hidden>
+        <button id="study-back" class="secondary board-action" type="button">退一步</button>
+        <button id="study-reset" class="secondary board-action" type="button">重置试走</button>
+        <button id="study-resume" class="primary board-action" type="button">继续对局</button>
+      </div>
       <div class="board-tools">
         <div id="board-status" class="board-status" aria-live="polite"></div>
         <div class="board-view">
+          <button id="study-start" class="text-button" type="button" hidden>局中分析</button>
           <button id="palette" class="text-button" type="button">棋盘配色</button>
           <button id="flip" class="text-button" type="button">翻转棋盘</button>
         </div>
@@ -269,6 +275,7 @@
         <section id="review-panel" hidden>
           <p id="review-note"></p>
           <div class="analysis-tools">
+            <button id="study-request" class="primary" type="button" hidden>邀请分析</button>
             <button id="analyze" class="primary" type="button">分析当前局面</button>
             <button id="analyze-all" class="secondary" type="button">分析整局</button>
           </div>

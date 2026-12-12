@@ -35,7 +35,7 @@ REASONS = {
     "draw_claim": "规则和棋", "draw_agreed": "协议和棋", "resign": "认输",
     "timeout": "超时", "timeout_draw": "超时和棋（另一方子力不足）",
 }
-PROPOSALS = {"undo", "draw", "swap", "rematch"}
+PROPOSALS = {"undo", "draw", "swap", "rematch", "study"}
 
 
 def timestamp():
@@ -255,7 +255,7 @@ def snapshot(room, board, token):
             **{k: game[k] for k in ("id", "fen", "moves", "started", "finished", "result", "reason",
                                     "proposal", "review", "revision")},
             "handicap": game.get("handicap", []), "reason_label": REASONS.get(game["reason"]), "turn": side(board),
-            "clock": live_clock(room, board, now), "active": active,
+            "clock": live_clock(room, board, now), "active": active, "study": game.get("study"),
             "claimable": active and role == side(board) and board.can_claim_draw(),
         }
     }
@@ -390,16 +390,21 @@ async def join_room(code: str, body: Join, request: Incoming):
     return state
 
 
-def play_move(room, board, role, uci, now):
-    game = room["game"]
-    if side(board) != role:
-        raise HTTPException(409, "还没轮到你。")
+def legal_move(board, uci):
     try:
         move = board.parse_uci(uci or "")
         if not move:
             raise ValueError
     except ValueError as error:
         raise HTTPException(422, "这步棋不能走。") from error
+    return move
+
+
+def play_move(room, board, role, uci, now):
+    game = room["game"]
+    if side(board) != role:
+        raise HTTPException(409, "还没轮到你。")
+    move = legal_move(board, uci)
     clock = live_clock(room, board, now)
     game["clock_history"].append(game["clock"])
     if room["minutes"]:
@@ -410,6 +415,24 @@ def play_move(room, board, role, uci, now):
     game["moves"].append(move.uci())
     board.push(move)
     maybe_finish(board, game)
+
+
+def study_action(game, body, now):
+    line = game["study"]
+    if body.action == "resume":
+        del game["study"]
+        game["started"] = now
+    elif body.action == "study_reset":
+        game["study"] = game["moves"].copy()
+    elif body.action == "study_back" and line:
+        line.pop()
+    elif body.action == "study_move" and body.ply <= len(line):
+        branch = line[:body.ply]
+        board = board_for({"fen": game["fen"], "moves": branch})
+        branch.append(legal_move(board, body.uci).uci())
+        game["study"] = branch
+    else:
+        raise HTTPException(409, "共同分析中，请先返回对局。")
 
 
 def apply_action(room, board, role, body, now):
@@ -425,7 +448,9 @@ def apply_action(room, board, role, body, now):
         return board
     if body.revision != game["revision"]:
         raise HTTPException(409, "对局已更新，请重试。")
-    if action == "move" and active:
+    if game.get("study") is not None:
+        study_action(game, body, now)
+    elif action == "move" and active:
         play_move(room, board, role, body.uci, now)
     elif action == "resign" and active:
         game["clock"] = live_clock(room, board, now)
@@ -434,12 +459,13 @@ def apply_action(room, board, role, body, now):
         game["clock"] = live_clock(room, board, now)
         finish(game, "1/2-1/2", "draw_claim")
     elif action == "propose" and body.kind in PROPOSALS:
-        allowed = (active and body.kind in {"draw", "swap"} or active and body.kind == "undo" and game["moves"]
+        allowed = (active and body.kind in {"draw", "swap", "study"} or active and body.kind == "undo" and game["moves"]
                    or game["finished"] and body.kind == "rematch")
         if not allowed or game["proposal"]:
             raise HTTPException(409, "当前无法发起该请求。")
         game["proposal"] = {"kind": body.kind, "by": role}
-    elif action == "withdraw" and active and game["proposal"] == {"kind": "swap", "by": role}:
+    elif (action == "withdraw" and active and game["proposal"] and
+          game["proposal"]["by"] == role and game["proposal"]["kind"] in {"swap", "study"}):
         game["proposal"] = None
     elif action == "answer" and game["proposal"] and game["proposal"]["by"] != role:
         kind = game["proposal"]["kind"]
@@ -452,6 +478,10 @@ def apply_action(room, board, role, body, now):
             game["clock"] = game["clock_history"].pop()
             game["started"] = now
             board.pop()
+        elif body.accepted and kind == "study":
+            game["clock"] = live_clock(room, board, now)
+            game["started"] = None
+            game["study"] = game["moves"].copy()
         elif body.accepted and kind == "swap":
             game["clock"] = live_clock(room, board, now)
             game["started"] = now

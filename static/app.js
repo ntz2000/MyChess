@@ -17,7 +17,7 @@ const colors = { w: "白方", b: "黑方" };
 const opponent = side => side === "w" ? "b" : "w";
 const resultFor = side => side === "w" ? "1-0" : "0-1";
 const localPlayers = { w: "玩家一", b: "玩家二" };
-const offerNames = { undo: "悔棋", draw: "和棋", swap: "交换黑白", rematch: "交换颜色再战" };
+const offerNames = { undo: "悔棋", draw: "和棋", swap: "交换黑白", rematch: "交换颜色再战", study: "共同分析" };
 const roomCode = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{7}$/;
 
 
@@ -165,12 +165,8 @@ function resetView(side = "w") {
   follow = false;
   tab = "moves";
   $("#follow-review").checked = false;
-  $("#explanation").hidden = true;
-  $("#explanation").textContent = "";
-  analysis = new Map();
-  analysisRun += 1;
-  analyzing = false;
-  reviewEngine.cancel();
+  cancelAnalysis();
+  analysis.clear();
   if ($("#promotion").open) $("#promotion").close();
 }
 
@@ -228,6 +224,11 @@ function setState(incoming) {
   const changed = freshGame || previous?.game.moves.join() !== state.game.moves.join();
   const reviewMoved = follow && state.game.finished && replay !== state.game.review;
   if (freshGame || freshRole) resetView(state.role || "w");
+  const studyTransition = studying() !== Boolean(previous?.game.study);
+  if (studyTransition || studying() && previous?.game.revision !== state.game.revision) {
+    refreshStudy(studyTransition || freshGame);
+    return;
+  }
   if (changed && !freshGame) {
     selected = null;
     if ($("#promotion").open) $("#promotion").close();
@@ -285,9 +286,61 @@ async function send(action, extra = {}) {
 
 function getGame() { return state?.game ?? localGame ?? archiveGame; }
 
+function studying() { return Boolean(getGame()?.study); }
+
+function canStartStudy() {
+  return Boolean(state?.role && state.game.active ||
+    localGame?.mode === "human" && !localGame.finished && !studying());
+}
+
+function cancelAnalysis() {
+  analysisRun++;
+  analyzing = false;
+  reviewEngine.cancel();
+  $("#explanation").hidden = true;
+  $("#explanation").textContent = "";
+}
+
+function refreshStudy(transition) {
+  cancelAnalysis();
+  if (transition) {
+    tab = studying() ? "review" : "moves";
+    analysis.clear();
+  }
+  pointer = selected = replay = promotionContext = null;
+  if (!boardMotion.drag?.released || transition) dragReturn();
+  if ($("#promotion").open) $("#promotion").close();
+  const oldPositions = positions;
+  updateBoard();
+  for (const ply of analysis.keys()) {
+    if (positions[ply] !== oldPositions[ply]) analysis.delete(ply);
+  }
+  if (localGame) persistLocal();
+  render();
+  if (studying() && (!state || state.role)) analyze(false);
+}
+
+function studyControl(action) {
+  if (pendingMove) return;
+  if (state) {
+    if (action === "start") {
+      if (state.game.proposal?.kind === "study") {
+        if (state.game.proposal.by === state.role) send("withdraw");
+        else showBoardDialog(boardOffer());
+      } else if (canStartStudy()) send("propose", { kind: "study" });
+    } else if (studying()) send(action);
+    return;
+  }
+  if (localGame?.mode !== "human" || localGame.finished) return;
+  if (action === "resume") delete localGame.study;
+  else if (action === "study_back") localGame.study.pop();
+  else localGame.study = localGame.moves.slice();
+  refreshStudy(action === "start" || action === "resume");
+}
+
 function updateBoard() {
   const game = getGame();
-  const moves = game?.moves || [];
+  const moves = game?.study ?? game?.moves ?? [];
   if (game?.id !== boardGameId || record.length > moves.length ||
       !record.every((move, index) => move.lan === moves[index])) {
     turnBoard = new Chess(game?.fen || initial);
@@ -308,7 +361,9 @@ function displayBoard() {
 }
 
 function canMove() {
-  if (pendingMove || replay !== null) return false;
+  if (pendingMove) return false;
+  if (studying()) return !state || Boolean(state.role);
+  if (replay !== null) return false;
   if (mode === "room") return Boolean(state?.game.active && state.role === turnBoard.turn());
   if (!["playing", "drill"].includes(mode) || !localGame || localGame.finished || localGame.thinking) return false;
   return localGame.mode === "human" || localGame.mode === "analysis" || turnBoard.turn() === localGame.side;
@@ -358,19 +413,26 @@ function drawBoard() {
     html(button, (index % 8 === 7 ? '<span class="coord rank" aria-hidden="true">' + square[1] + "</span>" : "") +
       (index >= 56 ? '<span class="coord file" aria-hidden="true">' + square[0] + "</span>" : ""));
   });
-  boardMotion.arrow(mode === "drill" ? training.current?.arrow : null);
+  drawGuide();
+}
+
+function drawGuide() {
+  const move = studying() && !selected && analysis.get(viewPly())?.pv?.[0];
+  boardMotion.arrow(move ? { from: move.slice(0, 2), to: move.slice(2, 4) } :
+    mode === "drill" ? training.current?.arrow : null);
 }
 
 function selectSquare(square) {
   if (mode === "editor") { editor.click(square); renderEditor(); return; }
   if (!canMove()) return;
+  const board = displayBoard();
   if (square === selected) {
     selected = null;
-  } else if (selected && turnBoard.moves({ square: selected, verbose: true }).some(move => move.to === square)) {
+  } else if (selected && board.moves({ square: selected, verbose: true }).some(move => move.to === square)) {
     requestMove(selected, square);
     return;
   } else {
-    const friendly = turnBoard.get(square)?.color === turnBoard.turn();
+    const friendly = board.get(square)?.color === board.turn();
     if (mode === "drill" && selected && !friendly) training.feedback("这步不符合走棋规则。", false);
     selected = friendly ? square : null;
   }
@@ -379,7 +441,8 @@ function selectSquare(square) {
 
 function requestMove(from, to) {
   if (!canMove() || !from || from === to) return;
-  const choices = turnBoard.moves({ square: from, verbose: true }).filter(move => move.to === to);
+  const board = displayBoard();
+  const choices = board.moves({ square: from, verbose: true }).filter(move => move.to === to);
   if (!choices.length) {
     selected = null;
     dragReturn();
@@ -389,7 +452,7 @@ function requestMove(from, to) {
   }
   if (!choices[0].promotion) { submitMove(from + to); return; }
   const dialog = $("#promotion");
-  const side = turnBoard.turn();
+  const side = board.turn();
   promotionContext = { from, to, id: getGame().id, count: record.length };
   dialog.returnValue = "";
   html($(".promotion-picks"), ["q", "r", "b", "n"].map(type =>
@@ -405,12 +468,16 @@ async function submitMove(uci) {
     pendingMove = marker;
     renderBoardActions();
     drawBoard();
-    await send("move", { uci });
+    if (studying()) await send("study_move", { uci, ply: viewPly() });
+    else await send("move", { uci });
     if (pendingMove !== marker) return;
     pendingMove = null;
     renderBoardActions();
     dragReturn();
     drawBoard();
+  } else if (studying()) {
+    localGame.study = [...localGame.study.slice(0, viewPly()), uci];
+    refreshStudy(false);
   } else {
     if (mode === "drill" && !training.accepted(uci, localGame)) {
       dragReturn();
@@ -470,7 +537,8 @@ function renderRoom() {
   const role = state?.role;
   const ended = Boolean(game?.finished);
   const chessActive = Boolean(state?.game.active);
-  const title = ended ? resultTitle(game.result) : isRoom ? (chessActive ? "对局进行中" : "等待棋友")
+  const title = studying() ? (isRoom ? "共同分析 · 已暂停" : "局中分析") :
+    ended ? resultTitle(game.result) : isRoom ? (chessActive ? "对局进行中" : "等待棋友")
     : isLocal ? ({ human: "同屏双人", engine: "挑战电脑", puzzle: "残局练习", analysis: "自由分析" })[localGame.mode] : "棋谱回放";
   $("#room-title").textContent = title;
   $("#room-meta").textContent = isRoom ? "好友联机" : isLocal ? "本地对弈" : "历史棋谱";
@@ -493,7 +561,7 @@ function renderRoom() {
       button("swap", "交换黑白", { disabled: Boolean(game.proposal) }), button("resign", "认输", { className: "danger" }));
     if (game.claimable) actions.push(button("claim", "申诉和棋"));
   }
-  if (isLocal) {
+  if (isLocal && !studying()) {
     if (!ended) actions.push(button("local-resign", "认输", { className: "danger" }));
     if (!ended && localGame.mode === "human") actions.push(button("local-draw", "和棋"), button("local-swap", "交换黑白"));
     if (!ended && localGame.engineFailed) actions.push(button("retry-engine", "重试电脑"));
@@ -507,7 +575,7 @@ function renderRoom() {
     html($("#proposal"), role && proposal.by !== role ?
       "对方请求" + label + button("accept", "同意") + button("decline", "拒绝")
       : esc((role ? "已请求" : colors[proposal.by] + "请求") + label) +
-        (role === proposal.by && proposal.kind === "swap" ? button("withdraw", "撤回") : ""));
+        (role === proposal.by && ["swap", "study"].includes(proposal.kind) ? button("withdraw", "撤回") : ""));
   }
   visible($('[data-tab="chat"]'), isRoom);
   if (!isRoom && tab === "chat") tab = "moves";
@@ -540,7 +608,8 @@ function renderMoves() {
     control.disabled = ["start", "previous"].includes(control.dataset.replay) ? viewPly() === 0 :
       control.dataset.replay === "next" ? viewPly() >= record.length : replay === null;
   }
-  $("#pgn").disabled = !record.length;
+  $("#pgn").disabled = !getGame().moves.length;
+  $("#pgn").textContent = studying() ? "下载实战 PGN" : "下载 PGN";
   visible($("#sync-review"), Boolean(state?.game.finished));
   visible($("#share-position"), Boolean(state?.role));
 }
@@ -581,12 +650,20 @@ function render() {
   playerRows();
   if (game && mode !== "drill") renderRoom();
   if (mode === "history") renderHistory();
-  $("#board-status").textContent = mode === "editor" ? colors[editor.data.turn] + "先走" : !game ? (handicapPanels.get(mode)?.preview ? "让子开局" : "标准开局") : replay !== null ?
+  $("#board-status").textContent = studying() ? studyStatus() :
+    mode === "editor" ? colors[editor.data.turn] + "先走" : !game ? (handicapPanels.get(mode)?.preview ? "让子开局" : "标准开局") : replay !== null ?
     "复盘 · " + (viewPly() === 0 ? "起始局面" : record[viewPly() - 1].san) : game.finished ? resultTitle(game.result) :
     state && !game.active ? "等棋友入座后开局" : localGame?.thinking ? (mode === "drill" && training.current.item.type === "mate" ? "对方应手中…" : "电脑思考中…") :
     colors[turnBoard.turn()] + "走棋" + (turnBoard.isCheck() ? " · 将军" : "");
   $("#footer-status").textContent = mode === "room" ? (connected ? "联机已连接" : "连接中 · 自动重连") :
     mode === "playing" ? "本机对弈" : "";
+}
+
+function studyStatus() {
+  const board = displayBoard();
+  if (board.isCheckmate()) return "试走 · 将杀";
+  if (board.isStalemate()) return "试走 · 逼和";
+  return "试走 · " + colors[board.turn()] + (board.isCheck() ? "被将军" : "走棋");
 }
 
 function setReplay(ply, manual = true) {
@@ -597,7 +674,9 @@ function setReplay(ply, manual = true) {
   replay = typeof ply === "number" ? Math.min(Math.max(ply, 0), record.length) : null;
   selected = null;
   $("#explanation").hidden = true;
+  if (studying()) cancelAnalysis();
   render();
+  if (studying() && (!state || state.role) && !analysis.has(viewPly())) analyze(false);
 }
 
 function persistLocal() {
@@ -638,6 +717,7 @@ function resumeLocal() {
   navigate("playing");
   localGame = saved;
   resetView(localGame.orientation || localGame.side || localGame.settings?.orientation || "w");
+  if (studying()) return refreshStudy(true);
   updateBoard();
   render();
   queueEngine();
@@ -683,7 +763,8 @@ function commitLocal(uci) {
 
 function enginePosition(ply) {
   const game = getGame();
-  return game.fen + (ply ? " moves " + game.moves.slice(0, ply).join(" ") : "");
+  const moves = game.study ?? game.moves;
+  return game.fen + (ply ? " moves " + moves.slice(0, ply).join(" ") : "");
 }
 
 function cancelComputerReply() {
@@ -741,9 +822,13 @@ function canReplayLocal() {
 }
 
 function boardOffer() {
+  if (studying()) return null;
   if (localGame) return undoCount(localGame) ? { kind: "local", offer: "undo", gameId: localGame.id } : null;
   const game = state?.game;
   if (!state?.role || pendingMove || boardOfferSubmitting === session) return null;
+  if (game.proposal?.kind === "study" && game.proposal.by !== state.role) {
+    return { kind: "receive", offer: "study", gameId: game.id, revision: game.revision };
+  }
   const offer = game.finished ? "rematch" : "undo";
   if (offer === "undo" && (!game.active || !record.length)) return null;
   const context = { offer, gameId: game.id, revision: game.revision };
@@ -772,6 +857,11 @@ function showBoardDialog(action) {
   $("#board-dialog-cancel").value = incoming ? "decline" : "cancel";
   $("#board-dialog-confirm").textContent = rematch ? "同意再战" :
     incoming ? "同意悔棋" : action.kind === "send" ? "发送请求" : "确认悔棋";
+  if (action.offer === "study") {
+    $("#board-dialog-title").textContent = requester + "邀请共同分析";
+    $("#board-dialog-message").textContent = "同意后暂停棋钟，双方可试走任一方并查看引擎建议。任一方都能结束分析，从原局面继续。";
+    $("#board-dialog-confirm").textContent = "同意分析";
+  }
   boardPrompt = action;
   if (incoming) seenBoardOffer = action;
   boardDialog.returnValue = "";
@@ -788,7 +878,18 @@ function renderBoardActions() {
   const proposal = state?.game.proposal;
   const awaiting = proposal?.by === state?.role && Boolean(proposal);
 
-  visible($("#board-actions"), showUndo || showRematch);
+  const studyInvite = proposal?.kind === "study";
+  for (const control of [$("#study-start"), $("#study-request")]) {
+    visible(control, canStartStudy());
+    control.disabled = Boolean(pendingMove || proposal && !studyInvite);
+    control.textContent = studyInvite ? (awaiting ? "撤回邀请" : "处理邀请") : state ? "邀请分析" : "局中分析";
+  }
+  visible($("#study-actions"), studying() && (!state || state.role));
+  $("#study-back").textContent = replay === null ? "退一步" : "到最新";
+  $("#study-back").disabled = !record.length || Boolean(pendingMove);
+  $("#study-reset").disabled = Boolean(pendingMove);
+  $("#study-resume").disabled = Boolean(pendingMove);
+  visible($("#board-actions"), !studying() && (showUndo || showRematch));
   visible(undo, showUndo);
   visible(rematch, showRematch);
   undo.classList.toggle("secondary", showRematch);
@@ -816,9 +917,7 @@ function undoLocal() {
   game.result = "*";
   game.reason = null;
   game.moves.splice(-count, count);
-  analysisRun += 1;
-  analyzing = false;
-  reviewEngine.cancel();
+  cancelAnalysis();
   for (const ply of analysis.keys()) {
     if (ply > game.moves.length) analysis.delete(ply);
   }
@@ -914,10 +1013,20 @@ function normalized(info) {
   return info.unit === "mate" ? Math.sign(info.score) * (2000 - Math.abs(info.score) * 5) : info.score;
 }
 
+function analysisBlocked() {
+  return Boolean(state && !state.game.finished && !(studying() && state.role));
+}
+
 function renderAnalysis() {
-  const blocked = Boolean(state && !state.game.finished);
-  $("#review-note").textContent = blocked ? "联机对局结束后可使用引擎分析。" :
-    "Stockfish 评估以白方为正，可逐步分析或查看整局变化。";
+  const blocked = analysisBlocked();
+  let note = "Stockfish 评估以白方为正，可逐步分析或查看整局变化。";
+  if (blocked) note = canStartStudy() ? "对方同意后暂停棋钟，双方可一起试走并查看引擎建议。" :
+    studying() ? "观战中，可查看双方的试走。" : "对局结束后可使用引擎分析。";
+  else if (studying()) note = (state ? "双方可同步试走黑白两方。" : "可自由试走黑白两方。") +
+    "箭头为引擎建议，继续对局将回到实战局面。";
+  $("#review-note").textContent = note;
+  visible($("#analyze"), !blocked);
+  visible($("#analyze-all"), !blocked);
   $("#analyze").disabled = blocked || analyzing;
   $("#analyze-all").disabled = blocked || analyzing || !record.length;
   const ply = viewPly();
@@ -982,7 +1091,7 @@ function drawChart() {
 }
 
 async function analyze(all) {
-  if (analyzing || (state && !state.game.finished)) return;
+  if (analyzing || analysisBlocked()) return;
   const run = ++analysisRun;
   const indices = all ? Array.from({ length: positions.length }, (_, index) => index) : [viewPly()];
   analyzing = true;
@@ -998,6 +1107,7 @@ async function analyze(all) {
         await reviewEngine.search(fen, { depth: all ? 10 : 14, position: enginePosition(ply) });
       if (run !== analysisRun) return;
       analysis.set(ply, result);
+      if (studying() && ply === viewPly()) drawGuide();
       if (tab === "review") renderAnalysis();
     }
   } catch (error) {
@@ -1162,7 +1272,7 @@ $("#explain-form").onsubmit = event => {
       body: { fen: positions[ply], pv: info.pv.slice(0, 12), score: info.unit === "cp" ? info.score : null },
       headers: { "X-Chess-Access": access },
     });
-    if (game.id !== getGame()?.id || ply !== viewPly()) return;
+    if (game.id !== getGame()?.id || ply !== viewPly() || analysis.get(ply) !== info) return;
     $("#explanation").textContent = outcome.text;
     visible($("#explanation"), true);
   });
@@ -1215,6 +1325,10 @@ $("#resume-online").onclick = () => openRoom(get("lastRoom")).catch(report);
 $("#resume-local").onclick = resumeLocal;
 $("#copy-link").onclick = () => copyLink(false);
 $("#copy-watch").onclick = () => copyLink(true);
+$("#study-request").onclick = $("#study-start").onclick = () => studyControl("start");
+$("#study-back").onclick = () => replay === null ? studyControl("study_back") : setReplay(null);
+$("#study-reset").onclick = () => studyControl("study_reset");
+$("#study-resume").onclick = () => studyControl("resume");
 $("#analyze").onclick = () => analyze(false);
 $("#analyze-all").onclick = () => analyze(true);
 $("#pgn").onclick = downloadPgn;
