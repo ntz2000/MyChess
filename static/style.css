@@ -239,15 +239,16 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .handicap-picks button[aria-pressed=true] img{opacity:.45}
 #room-handicap{margin-top:5px;color:var(--good)}
 
-.board-actions{margin:4px 0 6px}
-.board-undo{min-height:38px;padding-inline:16px}
-.board-undo span[aria-hidden]{font-size:1.2em;margin-inline-end:4px}
-.undo-dialog h2{margin:0;overflow-wrap:anywhere}
-.undo-dialog p{color:var(--muted)}
-.undo-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
-.undo-choices button{min-height:44px}
+.board-actions{display:flex;gap:8px;margin:4px 0 6px}
+.board-action{min-height:38px;padding-inline:16px}
+.board-action span[aria-hidden]{font-size:1.2em;margin-inline-end:4px}
+.board-dialog h2{margin:0;overflow-wrap:anywhere}
+.board-dialog p{color:var(--muted)}
+.board-dialog-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.board-dialog-choices button{min-height:44px}
 @media(max-width:790px){
-  .board-undo{width:100%;min-height:46px;font-size:1rem}
+  .board-action{flex:1;min-width:0;min-height:46px;font-size:1rem}
+  .board-action.secondary{flex:0 0 auto}
   input:not([type=checkbox]),select,#editor-fen{font-size:1rem}
 }
 @media(max-width:420px){.layout{padding-block:9px 12px}.board-view{gap:0}.board-view .text-button{padding-inline:5px}}

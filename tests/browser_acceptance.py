@@ -1,7 +1,7 @@
 """Chromium UI acceptance against a running local MyChess instance.
 
 Install the dev-only Playwright package and browser, then run:
-    python tests/browser_acceptance.py --url http://127.0.0.1:8765
+    python tests/browser_acceptance.py --url http://127.0.0.1:8888
 """
 import argparse
 import json
@@ -50,9 +50,9 @@ def click_move(page, uci):
 
 def confirm_undo(page):
     page.locator("#board-undo").click()
-    expect(page.locator("#undo-dialog")).to_be_visible()
-    page.locator("#undo-confirm").click()
-    expect(page.locator("#undo-dialog")).to_be_hidden()
+    expect(page.locator("#board-dialog")).to_be_visible()
+    page.locator("#board-dialog-confirm").click()
+    expect(page.locator("#board-dialog")).to_be_hidden()
 
 
 def observe_piece(page, square, piece):
@@ -177,28 +177,28 @@ def online(browser, url, errors):
     observe_piece(b, "d5", "wp")
 
     w.locator("#board-undo").click()
-    expect(w.locator("#undo-title")).to_have_text("发送悔棋请求？")
-    w.locator("#undo-cancel").click()
-    expect(b.locator("#undo-dialog")).to_be_hidden()
+    expect(w.locator("#board-dialog-title")).to_have_text("发送悔棋请求？")
+    w.locator("#board-dialog-cancel").click()
+    expect(b.locator("#board-dialog")).to_be_hidden()
     expect(w.locator("#board-undo")).to_be_enabled()
     confirm_undo(w)
-    expect(b.locator("#undo-dialog")).to_be_visible()
-    expect(b.locator("#undo-title")).to_contain_text("白方测试请求悔棋")
-    b.locator("#undo-cancel").click()
+    expect(b.locator("#board-dialog")).to_be_visible()
+    expect(b.locator("#board-dialog-title")).to_contain_text("白方测试请求悔棋")
+    b.locator("#board-dialog-cancel").click()
     expect(w.locator("#board-undo")).to_be_enabled()
     observe_piece(w, "d5", "wp")
 
     confirm_undo(w)
-    expect(b.locator("#undo-dialog")).to_be_visible()
+    expect(b.locator("#board-dialog")).to_be_visible()
     b.keyboard.press("Escape")
-    expect(b.locator("#undo-dialog")).to_be_hidden()
+    expect(b.locator("#board-dialog")).to_be_hidden()
     expect(b.locator("#board-undo")).to_contain_text("处理悔棋请求")
     b.locator('[data-tab=chat]').click()
     w.locator('[data-tab=chat]').click()
     w.locator("#chat-form input").fill("悔棋请求收到吗")
     w.locator("#chat-form button").click()
     expect(b.locator("#chat-log")).to_contain_text("悔棋请求收到吗")
-    expect(b.locator("#undo-dialog")).to_be_hidden()
+    expect(b.locator("#board-dialog")).to_be_hidden()
     confirm_undo(b)
     observe_piece(w, "e4", "wp")
     observe_piece(w, "d5", "bp")
@@ -215,9 +215,21 @@ def online(browser, url, errors):
     with w.expect_download() as pgn:
         w.locator("#pgn").click()
     assert pgn.value.suggested_filename.endswith(".pgn")
-    w.locator('[data-action=rematch]').click()
-    b.locator('[data-action=accept]').click()
+    expect(watch.locator("#board-rematch")).to_be_hidden()
+    w.locator("#board-rematch").click()
+    expect(w.locator("#board-rematch")).to_contain_text("等待对方同意再战")
+    expect(b.locator("#board-dialog-title")).to_contain_text("邀请再来一局")
+    b.locator("#board-dialog-cancel").click()
+    expect(w.locator("#board-rematch")).to_be_enabled()
+    expect(w.locator("#room-title")).to_have_text("和棋")
+
+    w.locator("#board-rematch").click()
+    expect(b.locator("#board-dialog")).to_be_visible()
+    b.locator("#board-dialog-confirm").click()
     expect(w.locator("#room-description")).to_contain_text("你执黑方")
+    assert w.url == b.url == room
+    observe_piece(w, "d2", "wp")
+    expect(w.locator("#board-rematch")).to_be_hidden()
     expect(b.locator("#room-description")).to_contain_text("你执白方")
     w.once("dialog", lambda dialog: dialog.accept())
     w.locator('[data-action=resign]').click()
@@ -392,7 +404,13 @@ def computer_undo(page):
     assert not page.evaluate(history_has_game, finished_id)
     click_move(page, mate)
     expect(page.locator("#room-title")).to_have_text("白方获胜")
-    print(f"Computer undo before and after reply, reopening checkmate; reply after {delay} ms")
+    page.locator("#board-rematch").click()
+    expect(page.locator("#room-title")).to_have_text("挑战电脑")
+    expect(page.locator("#board-rematch")).to_be_hidden()
+    saved = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.local'))")
+    assert saved["id"] != finished_id and saved["fen"] == fen and saved["moves"] == []
+    assert page.evaluate(history_has_game, finished_id)
+    print(f"Computer undo, reopening checkmate and replay with custom FEN; reply after {delay} ms")
 
 
 def local_handicap(page):
@@ -545,7 +563,7 @@ def training(page):
       const undo = document.querySelector('#board-undo');
       if (undo.disabled) throw new Error('Undo still disabled with a defense pending');
       undo.click();
-      document.querySelector("#undo-confirm").click();
+      document.querySelector("#board-dialog-confirm").click();
     }""", first)
     page.wait_for_timeout(1700)
     assert history() == []
@@ -690,13 +708,22 @@ def iphone_webkit(browser, url, errors):
     expect(page.locator("#board-undo")).to_be_in_viewport()
     page.screenshot(path=SCREENSHOTS / "iphone-17-pro-max-board.png", scale="css", animations="disabled")
     page.locator("#board-undo").tap()
-    expect(page.locator("#undo-dialog")).to_be_visible()
+    expect(page.locator("#board-dialog")).to_be_visible()
     page.screenshot(path=SCREENSHOTS / "iphone-17-pro-max-undo.png", scale="css", animations="disabled")
-    page.locator("#undo-cancel").tap()
+    page.locator("#board-dialog-cancel").tap()
     observe_piece(page, "e4", "wp")
     page.locator("#board-undo").tap()
-    page.locator("#undo-confirm").tap()
+    page.locator("#board-dialog-confirm").tap()
     observe_piece(page, "e2", "wp")
+    for move in ("f2f3", "e7e5", "g2g4", "d8h4"):
+        click_move(page, move)
+    expect(page.locator("#room-title")).to_have_text("黑方获胜")
+    page.set_viewport_size({"width": 440, "height": 800})
+    page.evaluate("scrollTo(0, 0)")
+    expect(page.locator("#board-rematch")).to_be_in_viewport()
+    page.locator("#board-rematch").tap()
+    expect(page.locator("#room-title")).to_have_text("同屏双人")
+    observe_piece(page, "f2", "wp")
 
     page.locator(".nav [data-page=online]").click()
     page.locator("#create select[name=color]").select_option("w")
@@ -708,14 +735,25 @@ def iphone_webkit(browser, url, errors):
     click_move(page, "d2d4")
     observe_piece(guest, "d4", "wp")
     page.locator("#board-undo").tap()
-    page.locator("#undo-confirm").tap()
-    expect(guest.locator("#undo-dialog")).to_be_visible()
-    expect(guest.locator("#undo-title")).to_contain_text("请求悔棋")
-    guest.locator("#undo-confirm").tap()
+    page.locator("#board-dialog-confirm").tap()
+    expect(guest.locator("#board-dialog")).to_be_visible()
+    expect(guest.locator("#board-dialog-title")).to_contain_text("请求悔棋")
+    guest.locator("#board-dialog-confirm").tap()
     observe_piece(page, "d2", "wp")
+    room = page.url
+    guest.once("dialog", lambda prompt: prompt.accept())
+    guest.locator("[data-action=resign]").click()
+    expect(page.locator("#room-title")).to_have_text("白方获胜")
+    page.evaluate("scrollTo(0, 0)")
+    expect(page.locator("#board-rematch")).to_be_in_viewport()
+    page.locator("#board-rematch").tap()
+    expect(guest.locator("#board-dialog-title")).to_contain_text("邀请再来一局")
+    guest.locator("#board-dialog-confirm").tap()
+    expect(page.locator("#room-description")).to_contain_text("你执黑方")
+    assert page.url == guest.url == room
     for context in (first, second):
         context.close()
-    print("WebKit 440×956 @3x:", gutters, "side gutters, local and online touch confirmation")
+    print("WebKit 440×956 @3x:", gutters, "side gutters, local and online touch undo and replay")
 
 
 def visual(browser, url, errors):
@@ -759,10 +797,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.2')")
+    page.evaluate("caches.open('quiet-chess-v1.1.3')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.3"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.4"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()

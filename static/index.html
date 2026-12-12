@@ -40,7 +40,10 @@
       </div>
       <div id="near-player" class="player"></div>
       <div id="board-actions" class="board-actions" hidden>
-        <button id="board-undo" class="primary board-undo" type="button" disabled>
+        <button id="board-rematch" class="primary board-action" type="button" hidden disabled>
+          <span id="board-rematch-label">再来一局</span>
+        </button>
+        <button id="board-undo" class="primary board-action" type="button" disabled>
           <span aria-hidden="true">↶</span> <span id="board-undo-label">悔棋</span>
         </button>
       </div>
@@ -308,13 +311,13 @@
       <button class="primary">完成</button>
     </form>
   </dialog>
-  <dialog id="undo-dialog" class="share-dialog undo-dialog" aria-labelledby="undo-title" aria-describedby="undo-message">
+  <dialog id="board-dialog" class="share-dialog board-dialog" aria-labelledby="board-dialog-title" aria-describedby="board-dialog-message">
     <form method="dialog">
-      <h2 id="undo-title">悔棋</h2>
-      <p id="undo-message"></p>
-      <div class="undo-choices">
-        <button id="undo-cancel" class="secondary" value="cancel" autofocus>取消</button>
-        <button id="undo-confirm" class="primary" value="confirm">确认悔棋</button>
+      <h2 id="board-dialog-title">悔棋</h2>
+      <p id="board-dialog-message"></p>
+      <div class="board-dialog-choices">
+        <button id="board-dialog-cancel" class="secondary" value="cancel" autofocus>取消</button>
+        <button id="board-dialog-confirm" class="primary" value="confirm">确认悔棋</button>
       </div>
     </form>
   </dialog>

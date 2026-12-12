@@ -8,3 +8,4 @@ __pycache__/
 /.playwright-cli/
 *.sqlite3*
 *.log
+/mychess.pid

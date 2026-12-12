@@ -5,7 +5,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=/opt/quiet-chess
-Environment=CHESS_HOST=0.0.0.0 CHESS_PORT=8765 PYTHONDONTWRITEBYTECODE=1
+Environment=CHESS_HOST=0.0.0.0 CHESS_PORT=8888 PYTHONDONTWRITEBYTECODE=1
 EnvironmentFile=-/etc/quiet-chess.env
 Environment=CHESS_DB=/var/lib/quiet-chess/chess.sqlite3
 ExecStart=/opt/quiet-chess/.venv/bin/python -m uvicorn app:app --host ${CHESS_HOST} --port ${CHESS_PORT} --ws-max-size 4096 --no-access-log

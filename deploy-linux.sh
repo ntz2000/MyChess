@@ -34,4 +34,4 @@ systemctl daemon-reload
 systemctl enable quiet-chess.service
 systemctl restart quiet-chess.service
 systemctl --no-pager status quiet-chess.service
-printf '默认访问地址 http://服务器公网IP:8765\n'
+printf '默认访问地址 http://服务器公网IP:8888\n'

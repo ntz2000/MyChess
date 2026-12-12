@@ -15,6 +15,6 @@ if ! cmp -s requirements.txt .venv/quiet-chess-requirements.txt; then
 fi
 chess_env=()
 if [[ -f .env ]]; then chess_env=(--env-file .env); fi
-printf '本机打开 http://127.0.0.1:%s\n' "${CHESS_PORT:-8765}"
-exec .venv/bin/python -m uvicorn app:app --host "${CHESS_HOST:-127.0.0.1}" \
-  --port "${CHESS_PORT:-8765}" --ws-max-size 4096 --no-access-log "${chess_env[@]}"
+printf '本机打开 http://127.0.0.1:%s\n' "${CHESS_PORT:-8888}"
+exec .venv/bin/python -m uvicorn app:app --host "${CHESS_HOST:-0.0.0.0}" \
+  --port "${CHESS_PORT:-8888}" --ws-max-size 4096 --no-access-log "${chess_env[@]}"

@@ -15,8 +15,8 @@ if errorlevel 1 (
   if errorlevel 1 goto fail
   copy /y requirements.txt .venv\quiet-chess-requirements.txt >nul
 )
-if not defined CHESS_HOST set "CHESS_HOST=127.0.0.1"
-if not defined CHESS_PORT set "CHESS_PORT=8765"
+if not defined CHESS_HOST set "CHESS_HOST=0.0.0.0"
+if not defined CHESS_PORT set "CHESS_PORT=8888"
 set "CHESS_ENV="
 if exist .env set "CHESS_ENV=--env-file .env"
 echo Open http://127.0.0.1:%CHESS_PORT%

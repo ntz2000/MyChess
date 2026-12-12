@@ -6,40 +6,63 @@
 
 1. 准备 Python 3.10 或更新版本，将 ZIP 完整解压。
 2. 双击 `start-windows.bat`。第一次启动会自动安装 Python 依赖。
-3. 打开 [本机静棋](http://127.0.0.1:8765)。单机练习可以同屏双人，也可以挑战 Stockfish。
+3. 打开 [本机静棋](http://127.0.0.1:8888)。单机练习可以同屏双人，也可以挑战 Stockfish。
 4. 测试两人联机时，用另一个浏览器配置或无痕窗口打开邀请链接。每个浏览器配置对应一个身份。
 
-## 部署到阿里云 Linux
+## 阿里云更新与运行
 
-使用带 systemd 的 Linux 和 Python 3.10+。如果 Ubuntu 或 Debian 缺少 venv，可运行 `sudo apt install python3-venv unzip`。
+默认监听 `0.0.0.0:8888`。在服务器上访问 `http://127.0.0.1:8888`，在手机或电脑上访问 `http://服务器公网IP:8888`。网页、API 与 WebSocket 共用此端口。
 
-1. 把 ZIP 上传到服务器并完整解压，在 SSH 里进入 `quiet-chess` 目录。
-2. 执行：
+在阿里云放行入方向 TCP **8888**。ECS 使用安全组，轻量应用服务器使用实例防火墙。如果系统启用了防火墙，在该处也放行同一个端口。 [ECS 安全组](https://help.aliyun.com/zh/ecs/user-guide/start-using-security-groups) · [轻量应用服务器防火墙](https://help.aliyun.com/zh/simple-application-server/user-guide/manage-the-firewall-of-a-server)
 
-   ```bash
-   sudo bash deploy-linux.sh
-   ```
+### 已经通过 start.sh 后台运行
 
-3. 在阿里云控制台放行入方向 TCP **8765**。ECS 使用安全组，轻量应用服务器使用实例防火墙。如果服务器还开了系统防火墙，也需要放行同一端口。来源地址可以限制为两位棋手的网络出口 IP。 [ECS 安全组](https://help.aliyun.com/zh/ecs/user-guide/start-using-security-groups) · [轻量应用服务器防火墙](https://help.aliyun.com/zh/simple-application-server/user-guide/manage-the-firewall-of-a-server)
-4. 两个人都可以访问 `http://服务器公网IP:8765`。房主创建房间，棋友打开邀请链接并点击入座。游戏网页、API 和 WebSocket 共用同一端口。
+在 SSH 中进入原来的 MyChess Git 目录并拉取更新。继续使用原目录中的数据库和 `.env`。
 
-服务名为 `quiet-chess.service`，安装目录为 `/opt/quiet-chess`，会随系统启动。状态与日志：
+~~~bash
+cd /你的/MyChess目录
+git pull --ff-only origin master
+pgrep -af 'uvicorn app:app'
+~~~
 
-```bash
+从列表中找出原来静棋进程的 PID。服务器有多个 Uvicorn 服务时，可用 `readlink -f /proc/PID/cwd` 核对它是否来自 MyChess 目录。将下方的 `12345` 换成已确认的 PID，停止旧进程，再从同一目录启动新版。
+
+~~~bash
+kill 12345
+CHESS_HOST=0.0.0.0 CHESS_PORT=8888 nohup bash start.sh > mychess.log 2>&1 < /dev/null &
+echo $! > mychess.pid
+~~~
+
+等启动完成后检查日志和健康接口。
+
+~~~bash
+tail -n 40 mychess.log
+curl -fsS http://127.0.0.1:8888/api/health
+~~~
+
+健康接口会返回 `{"ok":true}`。`start.sh` 会准备 Python 虚拟环境、按需安装依赖并运行 Uvicorn。`nohup` 让进程在退出 SSH 后继续运行。需要换监听地址或端口时，可在运行命令前指定 `CHESS_HOST` 或 `CHESS_PORT`。
+
+### deploy-linux.sh 与 systemd
+
+`sudo bash deploy-linux.sh` 适用于希望随系统启动的部署。它把程序安装到 `/opt/quiet-chess`，准备独立的虚拟环境，注册并启动 `quiet-chess.service`，并配置异常退出后自动重启。该服务使用 `/var/lib/quiet-chess/chess.sqlite3`，环境文件为 `/etc/quiet-chess.env`。脚本只在首次安装时创建环境文件。已有 systemd 部署升级后，旧环境文件中的 `CHESS_PORT` 仍生效，可以把它更新为 `8888`。
+
+已使用 systemd 的实例可以从更新后的 Git 目录运行 `sudo bash deploy-linux.sh` 并检查状态。
+
+~~~bash
 sudo systemctl status quiet-chess
 sudo journalctl -u quiet-chess -n 80 --no-pager
-```
+~~~
 
-需要修改端口时，在 `/etc/quiet-chess.env` 修改 `CHESS_PORT`，重启并同步更新防火墙规则。在 Linux 本机临时运行，可使用 `bash start.sh`。该脚本默认监听 `127.0.0.1:8765`，关闭终端即关闭服务。
+### 端口切换与 HTTPS
 
-### HTTPS 与安装为应用
+公网直连地址从 `:8765` 切到 `:8888` 后，浏览器会把它当作新的站点来源。服务器 SQLite 里的房间和历史仍在原文件中，浏览器原来的棋手身份和本机训练记录仍属于旧地址。旧房间邀请链接的端口可改为 `8888`。 [浏览器同源规则](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy)
 
-公网直连 HTTP 可以对弈。长期使用、配置讲棋或需要 PWA 安装时，可通过已有 HTTPS 反向代理转发到静棋。在环境文件中把 `CHESS_HOST` 设为 `127.0.0.1` 并重启。反向代理需要保留原始 Host，并为 `/ws/` 转发 WebSocket Upgrade。使用 HTTPS 或本机 localhost 时，可从浏览器菜单安装应用。首次打开并完成离线缓存后，单机练习、题库和 Stockfish 可离线运行。
+如果已经使用固定的 HTTPS 域名，保持浏览器访问地址一致，并将反向代理的上游端口改为 `8888`。反向代理需要保留原始 Host，并为 `/ws/` 转发 WebSocket Upgrade。HTTPS 或本机 localhost 支持安装为 PWA。首次打开并完成缓存后，单机练习、题库和 Stockfish 可离线运行。
 
 ## 下棋与复盘
 
-- **好友联机**支持昵称、选色、邀请与观战、聊天、悔棋、提和、认输和换色再战。默认不限时。进行中可发送「交换黑白」请求，对方同意后双方以新颜色继续，棋盘随执棋方翻转，棋谱和计时按颜色延续。服务器统一判定走法、结果和棋钟。使用同一浏览器配置和原链接可以续局。
-- **本地双人和电脑对弈**支持标准局面和自定义开局。Stockfish 17.1 在浏览器中运行，有四档难度。玩家落子后，电脑通常约 1.5 秒应手。人机对弈的「悔棋」在棋盘下方，刚结束的本机人机对局也可撤回到上次玩家落子前。本地双人可在同屏确认交换黑白。
+- **好友联机**支持昵称、选色、邀请与观战、聊天、悔棋、提和、认输和换色再战。默认不限时。进行中可发送「交换黑白」请求，对方同意后双方以新颜色继续，棋盘随执棋方翻转，棋谱和计时按颜色延续。服务器统一判定走法、结果和棋钟。使用同一浏览器配置和原链接可以续局。终局后棋盘下方的「再来一局」会向棋友发出邀请，对方同意后留在原房间换色开局。
+- **本地双人和电脑对弈**支持标准局面和自定义开局。Stockfish 17.1 在浏览器中运行，有四档难度。玩家落子后，电脑通常约 1.5 秒应手。人机对弈的「悔棋」在棋盘下方，刚结束的本机人机对局也可撤回到上次玩家落子前。本地双人可在同屏确认交换黑白。本地双人和人机终局后，点棋盘下方的「再来一局」即可按原开局设置重开。
 - **棋盘**支持点击、触摸拖拽、键盘方向键导航、升变选择、翻转和五种配色。深浅色、音效和四档走棋动画都在右上角设置。标准走棋动画根据移动距离约为 285–356 毫秒，拖放时棋子从松手位置吸附，吃子在进攻棋子接近目标格时淡出。默认遵循系统的「减少动态效果」。需要单独为棋盘开启动画时，可在设置里取消勾选「跟随系统减少动态效果」，并选取动画速度。
 - **历史棋谱**可回放、导出 PGN、查看 Stockfish 主变化和整局评估曲线。联机对局结束后可以共享复盘位置。个人联机成绩与浏览器身份绑定。
 
@@ -90,7 +113,7 @@ Linux 服务改完后执行 `sudo systemctl restart quiet-chess`，本机服务�
 
 ## 更新、备份和恢复
 
-再次解压新版并运行 `sudo bash deploy-linux.sh` 即可更新程序，数据库和环境文件位于独立路径。升级前可创建 SQLite 在线备份：
+通过 `start.sh` 运行时从原 Git 目录更新，默认数据库为 `data/chess.sqlite3`。通过 systemd 运行时，从更新后的源码目录运行 `sudo bash deploy-linux.sh`。可用 SQLite 备份工具保存正在使用的数据库。
 
 ```bash
 sudo python3 /opt/quiet-chess/ops/db.py backup \
@@ -129,7 +152,7 @@ python -X utf8 tools/validate_puzzles.py output/syzygy --write-index
 
 ## 自动化测试
 
-前端使用原生 HTML、CSS 和 JavaScript。后端由单一 Uvicorn 进程运行 FastAPI、WebSocket、python-chess 和 SQLite。生产启动无需 Node.js。Linux 升级仍运行上方的 `sudo bash deploy-linux.sh`，保留 `/var/lib/quiet-chess` 和 `/etc/quiet-chess.env`。Windows 本机可用下面的命令在线备份 SQLite。
+前端使用原生 HTML、CSS 和 JavaScript。后端由单一 Uvicorn 进程运行 FastAPI、WebSocket、python-chess 和 SQLite。生产启动无需 Node.js。Linux 可按上方流程选用 `start.sh` 或 systemd。Windows 本机可用下面的命令在线备份 SQLite。
 
 ```powershell
 .venv\Scripts\python.exe ops/db.py backup data/chess.sqlite3 quiet-chess-backup.sqlite3

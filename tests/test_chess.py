@@ -145,6 +145,12 @@ class ChessTests(unittest.TestCase):
         self.assertEqual(switched["role"], "w")
         self.assertEqual(switched["game"]["moves"], [])
         self.assertNotEqual(switched["game"]["id"], record["id"])
+        self.assertEqual(switched["code"], state["code"])
+        self.assertEqual(switched["minutes"], state["minutes"])
+        self.assertEqual(switched["increment"], state["increment"])
+        self.assertEqual(switched["game"]["fen"], state["game"]["fen"])
+        self.assertTrue(switched["game"]["active"])
+        self.assertEqual(self.req("/history")[0]["id"], record["id"])
 
     def expire(self, room):
         with closing(sqlite3.connect(self.db)) as conn, conn:
