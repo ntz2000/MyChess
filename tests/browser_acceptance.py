@@ -803,9 +803,18 @@ def plain_http_training(browser, address, errors):
     context = browser.new_context(service_workers="block")
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
+    modules = {}
+
+    def capture_module(response):
+        path = urlsplit(response.url)
+        if path.path in ("/static/app.js", "/static/training.js"):
+            modules[path.path] = (path.query, response.headers.get("cache-control"))
+
+    page.on("response", capture_module)
     # Use a non-loopback hostname so HTTP does not inherit localhost's secure-context exception.
     page.goto(f"http://{HTTP_TEST_HOST}:{urlsplit(address).port}/")
     assert page.evaluate("[isSecureContext, typeof crypto.randomUUID]") == [False, "undefined"]
+    assert modules == {path: ("v=1.1.6", "no-cache") for path in ("/static/app.js", "/static/training.js")}
 
     for category in ("KQK", "KRK", "KRRK", "KQRK", "KBNK", "pawn", "mate1", "mate2", "mate3"):
         page.locator('.nav [data-page=training]').click()
@@ -816,16 +825,33 @@ def plain_http_training(browser, address, errors):
         assert category in (item["group"], item["type"]), (category, item["id"])
 
     bishops = next(item for item in data("endgames") if item["id"] == "kbbk-03")
-    complete_endgame(page, bishops, 3)
-    last_move = drill_moves(page)[-1]
+    choose_drill(page, bishops)
+    # Resume the reported position after Black's ...Ka1, preserving the real drill flow.
+    page.add_init_script("""(() => {
+        const key = 'quiet-chess.training-session';
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (!saved || sessionStorage.getItem('bishops-fixture')) return;
+        saved.run.fen = saved.state.fen = '8/8/8/5B2/8/1K2B3/8/1k6 b - - 53 27';
+        saved.state.moves = ['b1a1'];
+        localStorage.setItem(key, JSON.stringify(saved));
+        sessionStorage.setItem('bishops-fixture', 'loaded');
+    })()""")
+    page.reload()
+    observe_piece(page, "a1", "bk")
+    click_move(page, "e3d4")
+    observe_piece(page, "d4", "wb")
+    expect(page.locator("#drill-result")).to_contain_text("练习完成")
     page.reload()
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
     confirm_undo(page)
     expect(page.locator("#drill-result")).to_be_hidden()
-    click_move(page, last_move)
+    expect(page.locator("#drill-feedback")).to_have_text("已悔棋，轮到你走。")
+    observe_piece(page, "e3", "wb")
+    click_move(page, "e3d4")
+    observe_piece(page, "d4", "wb")
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
     book = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.training-progress'))")
-    assert book[bishops["id"]]["attempts"] == 1
+    assert book[bishops["id"]]["attempts"] == book[bishops["id"]]["completed"] == 1
 
     page.locator("#home").click()
     page.locator('[data-page=daily]').click()
@@ -841,7 +867,7 @@ def plain_http_training(browser, address, errors):
     page.locator("#training-start").click()
     expect(page.locator("#drill-title")).to_have_text("自定义残局 1")
     context.close()
-    print("Plain HTTP: all mate depths and endgame starts, KBBK completion, refresh and undo, daily and personal drills")
+    print("Plain HTTP: versioned modules, all mate depths and endgame starts, KBBK Bd4# after refresh and undo, daily and personal drills")
 
 
 def offline(browser, url, errors):
@@ -849,10 +875,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.4')")
+    page.evaluate("caches.open('quiet-chess-v1.1.5')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.5"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.6"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()

@@ -1,7 +1,7 @@
 import { randomHex } from "./random-id.js";
 import { Chess } from "./vendor/chess.js";
 import { Engine } from "./engine.js";
-import { Training, legacyPuzzles } from "./training.js";
+import { Training, legacyPuzzles } from "./training.js?v=1.1.6";
 import { Editor, validFen } from "./editor.js";
 import { BoardMotion, motionDuration, reducedMotion } from "./board-motion.js";
 

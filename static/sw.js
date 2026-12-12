@@ -1,7 +1,7 @@
-const cacheName = "quiet-chess-v1.1.5";
+const cacheName = "quiet-chess-v1.1.6";
 const shell = [
-  "/", "/static/style.css", "/static/app.js", "/static/engine.js", "/static/board-motion.js",
-  "/static/editor.js", "/static/training.js", "/static/random-id.js", "/static/vendor/chess.js",
+  "/", "/static/style.css", "/static/app.js?v=1.1.6", "/static/engine.js", "/static/board-motion.js",
+  "/static/editor.js", "/static/training.js?v=1.1.6", "/static/random-id.js", "/static/vendor/chess.js",
   "/static/manifest.webmanifest", "/static/icon-192.png", "/static/icon-512.png",
   ...[..."wb"].flatMap(side => [..."kqrbnp"].map(piece => "/static/pieces/" + side + piece + ".svg")),
 ];
@@ -33,6 +33,7 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin || event.request.method !== "GET" || url.pathname.startsWith("/api/")) return;
+  const asset = url.pathname + url.search;
   if (event.request.mode === "navigate") {
     event.respondWith((async () => {
       try {
@@ -41,17 +42,17 @@ self.addEventListener("fetch", event => {
       } catch { /* Serve the installed app offline. */ }
       return (await (await caches.open(cacheName)).match("/")) || Response.error();
     })());
-  } else if (known.has(url.pathname)) {
+  } else if (known.has(asset)) {
     event.respondWith((async () => {
       const cache = await caches.open(cacheName);
-      if (!shell.includes(url.pathname)) {
-        return (await cache.match(url.pathname)) || fresh(event.request);
+      if (!shell.includes(asset)) {
+        return (await cache.match(asset)) || fresh(event.request);
       }
       try {
         const response = await fresh(event.request);
         if (response.ok) return response;
       } catch { /* Serve the installed app offline. */ }
-      return (await cache.match(url.pathname)) || Response.error();
+      return (await cache.match(asset)) || Response.error();
     })());
   }
 });
