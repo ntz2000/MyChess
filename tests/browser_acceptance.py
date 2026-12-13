@@ -110,6 +110,9 @@ def measure_move(page, start, target):
 
 
 def shared_study(w, b, watch):
+    for page in (w, b, watch):
+        expect(page.locator("#board-hint")).to_be_hidden()
+        expect(page.locator("#drill-hint")).to_be_hidden()
     w.locator('[data-tab=review]').click()
     expect(w.locator("#analyze")).to_be_hidden()
     w.locator("#study-request").click()
@@ -151,6 +154,8 @@ def shared_study(w, b, watch):
 
 def local_study(page):
     local(page)
+    expect(page.locator("#board-hint")).to_be_hidden()
+    expect(page.locator("#drill-hint")).to_be_hidden()
     click_move(page, "f2f3")
     page.locator("#study-start").click()
     for move in ("e7e5", "g2g4", "d8h4"):
@@ -298,6 +303,8 @@ def online(browser, url, errors):
     expect(b.locator("#room-title")).to_have_text("白方获胜")
 
     w.locator(".nav [data-page=online]").click()
+    # The shared study reload restores the new-room form's random color default.
+    w.locator("#create select[name=color]").select_option("w")
     w.locator("#create select[name=time]").select_option("custom")
     w.locator("#create input[name=minutes]").fill("2")
     w.locator("#create input[name=increment]").fill("3")
@@ -310,6 +317,7 @@ def online(browser, url, errors):
     b.goto(w.url)
     b.locator("#take-seat button").click()
     expect(w.locator("#room-description")).to_contain_text("2 分钟 + 3 秒")
+    expect(w.locator("#room-description")).to_contain_text("你执白方")
     expect(b.locator("#room-handicap")).to_have_text("白方让后（d1）、车（h1）")
     expect(b.locator('[data-piece-square=h1]')).to_have_count(0)
     expect(w.locator("[data-clock=w]")).to_have_class("clock active")
@@ -440,29 +448,50 @@ def wait_for_reply(page, move, key):
 
 def computer_undo(page):
     undo = page.locator("#board-undo")
+    hint = page.locator("#board-hint")
+    note = page.locator("#board-hint-text")
     local(page, "engine")
     expect(undo).to_be_visible()
     expect(undo).to_be_disabled()
+    hint.click()
+    expect(note).to_contain_text("→", timeout=20000)
+    expect(page.locator(".board-guide path")).to_have_count(1)
+    expect(page.locator("#move-list button")).to_have_count(0)
+    hint.click()
+    expect(note).to_be_hidden()
+    expect(page.locator(".board-guide path")).to_have_count(0)
+    hint.click()
     click_move(page, "e2e4")
+    expect(hint).to_be_disabled()
+    expect(note).to_be_hidden()
+    expect(page.locator(".board-guide path")).to_have_count(0)
     expect(page.locator("#board-status")).to_contain_text("电脑思考中")
     confirm_undo(page)
     page.wait_for_timeout(1700)
     expect(page.locator("#move-list button")).to_have_count(0)
     delay = wait_for_reply(page, "d2d4", "quiet-chess.local")
+    hint.click()
     confirm_undo(page)
+    expect(hint).to_be_enabled()
+    expect(note).to_be_hidden()
     observe_piece(page, "d2", "wp")
     expect(page.locator("#move-list button")).to_have_count(0)
 
     fen = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
     mate = next(iter(forced_tree(chess.Board(fen), 1)))
     local(page, "engine", fen=fen)
+    hint.click()
+    expect(note).to_contain_text("g6 → g7", timeout=20000)
     click_move(page, mate)
     expect(page.locator("#room-title")).to_have_text("白方获胜")
+    expect(hint).to_be_hidden()
+    expect(note).to_be_hidden()
     finished_id = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.local')).id")
     history_has_game = """id => JSON.parse(localStorage.getItem('quiet-chess.localHistory')).some(game => game.id === id)"""
     assert page.evaluate(history_has_game, finished_id)
     confirm_undo(page)
     expect(page.locator("#room-title")).to_have_text("挑战电脑")
+    expect(hint).to_be_enabled()
     assert not page.evaluate(history_has_game, finished_id)
     click_move(page, mate)
     expect(page.locator("#room-title")).to_have_text("白方获胜")
@@ -591,6 +620,8 @@ def training(page):
         item = next(item for item in endgames if item["group"] == group)
         choose_drill(page, item)
         expect(page.locator('#drill-lesson .current-step')).to_be_visible()
+        expect(page.locator("#board-actions #drill-hint")).to_be_enabled()
+        expect(page.locator("#board-hint")).to_be_hidden()
         for _ in range(3):
             page.locator('#drill-hint').click()
         expect(page.locator('.board-guide path')).to_have_count(1)
@@ -599,6 +630,8 @@ def training(page):
             screenshot(page, "07-two-bishops-laptop.png")
         expect(page.locator("#drill-explain")).to_contain_text("试试 ")
         page.locator('#drill-stop').click()
+        expect(page.locator("#drill-hint")).to_be_hidden()
+        expect(page.locator(".board-guide path")).to_have_count(0)
         expect(page.locator('#drill-result')).to_contain_text("主动结束")
 
     page.locator(".nav [data-page=training]").click()
@@ -768,6 +801,16 @@ def iphone_webkit(browser, url, errors):
     for tab in (page, guest):
         tab.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
+    local(page, "engine")
+    page.locator("#board-hint").tap()
+    expect(page.locator("#board-hint-text")).to_contain_text("→", timeout=20000)
+    layout(page)
+    page.locator(".nav [data-page=training]").tap()
+    page.locator("#training-category").select_option("mate1")
+    page.locator("#training-start").tap()
+    page.locator("#drill-hint").tap()
+    expect(page.locator("#drill-explain")).to_be_visible()
+    layout(page)
     local(page)
     click_move(page, "e2e4")
     layout(page)
@@ -881,7 +924,7 @@ def plain_http_training(browser, address, errors):
     # Use a non-loopback hostname so HTTP does not inherit localhost's secure-context exception.
     page.goto(f"http://{HTTP_TEST_HOST}:{urlsplit(address).port}/")
     assert page.evaluate("[isSecureContext, typeof crypto.randomUUID]") == [False, "undefined"]
-    assert modules == {"/static/app.js": ("v=1.1.7", "no-cache"),
+    assert modules == {"/static/app.js": ("v=1.1.8", "no-cache"),
                        "/static/training.js": ("v=1.1.6", "no-cache")}
 
     for category in ("KQK", "KRK", "KRRK", "KQRK", "KBNK", "pawn", "mate1", "mate2", "mate3"):
@@ -943,18 +986,22 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.6')")
+    page.evaluate("caches.open('quiet-chess-v1.1.7')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.7"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.8"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
     expect(page.locator('#training-load')).to_contain_text('/ 8')
     page.locator('#training-start').click()
     expect(page.locator('#drill-title')).to_contain_text("一步杀")
+    page.locator('#drill-hint').click()
+    expect(page.locator('#drill-explain')).to_be_visible()
     local(page, "engine", side="b")
     expect(page.locator('#move-list button').first).to_be_visible(timeout=20000)
+    page.locator('#board-hint').click()
+    expect(page.locator('#board-hint-text')).to_contain_text("→", timeout=20000)
     context.close()
     print("Offline: installed versioned cache, daily drills, Stockfish WASM")
 

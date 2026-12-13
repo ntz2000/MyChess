@@ -8,8 +8,8 @@
   <title>静棋 · 国际象棋</title>
   <link rel="icon" href="/static/icon-192.png">
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/style.css?v=1.1.7">
-  <script type="module" src="/static/app.js?v=1.1.7"></script>
+  <link rel="stylesheet" href="/static/style.css?v=1.1.8">
+  <script type="module" src="/static/app.js?v=1.1.8"></script>
 </head>
 <body>
   <header class="topbar">
@@ -46,7 +46,11 @@
         <button id="board-undo" class="primary board-action" type="button" disabled>
           <span aria-hidden="true">↶</span> <span id="board-undo-label">悔棋</span>
         </button>
+        <button id="board-hint" class="secondary board-action" type="button" hidden>提示</button>
+        <button id="drill-hint" class="secondary board-action" type="button" hidden>提示</button>
       </div>
+      <p id="board-hint-text" class="hint-note" role="status" hidden></p>
+      <p id="drill-explain" class="hint-note" role="status" hidden></p>
       <div id="study-actions" class="board-actions" hidden>
         <button id="study-back" class="secondary board-action" type="button">退一步</button>
         <button id="study-reset" class="secondary board-action" type="button">重置试走</button>
@@ -176,7 +180,6 @@
         </div>
         <ol id="drill-lesson" class="lesson-steps" hidden></ol>
         <p id="drill-feedback" class="training-note" aria-live="polite"></p>
-        <p id="drill-explain" class="training-note" aria-live="polite"></p>
         <div id="drill-result" class="drill-result" aria-live="polite" hidden></div>
         <div id="drill-summary" class="drill-result" hidden></div>
         <div class="actions drill-actions">
@@ -185,7 +188,6 @@
           <button id="drill-skip" type="button">跳过</button>
           <button id="drill-favorite" type="button">收藏</button>
           <button id="drill-errors" type="button" hidden>重练错题</button>
-          <button id="drill-hint" type="button">提示</button>
           <button id="drill-restart" type="button">重新开始</button>
           <button id="drill-retry" type="button" hidden>重试电脑</button>
           <button id="drill-stop" type="button">结束练习</button>

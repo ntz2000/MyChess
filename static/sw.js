@@ -1,6 +1,6 @@
-const cacheName = "quiet-chess-v1.1.7";
+const cacheName = "quiet-chess-v1.1.8";
 const shell = [
-  "/", "/static/style.css?v=1.1.7", "/static/app.js?v=1.1.7", "/static/engine.js", "/static/board-motion.js",
+  "/", "/static/style.css?v=1.1.8", "/static/app.js?v=1.1.8", "/static/engine.js", "/static/board-motion.js",
   "/static/editor.js", "/static/training.js?v=1.1.6", "/static/random-id.js", "/static/vendor/chess.js",
   "/static/manifest.webmanifest", "/static/icon-192.png", "/static/icon-512.png",
   ...[..."wb"].flatMap(side => [..."kqrbnp"].map(piece => "/static/pieces/" + side + piece + ".svg")),

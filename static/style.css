@@ -193,7 +193,7 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .board-guide{position:absolute;inset:0;pointer-events:none;z-index:7;stroke:#a8e674;fill:#a8e674;filter:drop-shadow(0 0 1px #193a0e);opacity:.92}
 .training-note{color:var(--muted);font-size:.86rem}
 #drill-count{margin-top:5px}
-#drill-explain:not(:empty){margin:12px 0}
+.hint-note:not(:empty){margin:9px 0;color:var(--good);font-size:.9rem;overflow-wrap:anywhere}
 .lesson-steps{padding-left:25px;color:var(--muted);font-size:.86rem}
 .lesson-steps li{padding:4px 0}
 .lesson-steps .current-step{color:var(--ink);font-weight:680}
@@ -252,6 +252,7 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 @media(max-width:790px){
   .board-action{flex:1;min-width:0;min-height:46px;font-size:1rem}
   .board-action.secondary{flex:0 0 auto}
+  #board-hint,#drill-hint{flex:1;padding-inline:5px}
   input:not([type=checkbox]),select,#editor-fen{font-size:1rem}
 }
 @media(max-width:420px){.layout{padding-block:9px 12px}.board-view{gap:0}.board-view .text-button{padding-inline:5px}}

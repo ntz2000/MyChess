@@ -79,6 +79,7 @@ let historyFailed = false;
 let analysis = new Map();
 let analysisRun = 0;
 let analyzing = false;
+let hintRequested = false;
 let explainEnabled = false;
 let audioContext;
 let noticeTimer;
@@ -171,7 +172,10 @@ function resetView(side = "w") {
 }
 
 function navigate(next, { updateUrl = true } = {}) {
-  if (mode === "drill" && next !== "drill") training.save(localGame);
+  if (mode === "drill" && next !== "drill") {
+    training.save(localGame);
+    training.invalidateHint();
+  }
   if (next === "daily") {
     $("#training-category").value = "daily";
     next = "training";
@@ -294,6 +298,7 @@ function canStartStudy() {
 }
 
 function cancelAnalysis() {
+  hintRequested = false;
   analysisRun++;
   analyzing = false;
   reviewEngine.cancel();
@@ -417,6 +422,10 @@ function drawBoard() {
 }
 
 function drawGuide() {
+  if (hintRequested) {
+    boardMotion.arrow(computerHint());
+    return;
+  }
   const move = studying() && !selected && analysis.get(viewPly())?.pv?.[0];
   boardMotion.arrow(move ? { from: move.slice(0, 2), to: move.slice(2, 4) } :
     mode === "drill" ? training.current?.arrow : null);
@@ -674,7 +683,7 @@ function setReplay(ply, manual = true) {
   replay = typeof ply === "number" ? Math.min(Math.max(ply, 0), record.length) : null;
   selected = null;
   $("#explanation").hidden = true;
-  if (studying()) cancelAnalysis();
+  if (studying() || hintRequested) cancelAnalysis();
   render();
   if (studying() && (!state || state.role) && !analysis.has(viewPly())) analyze(false);
 }
@@ -724,12 +733,14 @@ function resumeLocal() {
 }
 
 function endLocal(result, reason) {
+  if (hintRequested) cancelAnalysis();
   cancelComputerReply();
   localGame.thinking = false;
   localGame.result = result;
   localGame.finished = Date.now();
   localGame.reason = reason;
   if (mode === "drill") {
+    training.invalidateHint();
     training.finished(result, reason, localGame);
     training.save(localGame);
   }
@@ -738,6 +749,7 @@ function endLocal(result, reason) {
 }
 
 function commitLocal(uci) {
+  if (hintRequested) cancelAnalysis();
   localGame.moves.push(uci);
   updateBoard();
   playSound(record.at(-1));
@@ -868,7 +880,32 @@ function showBoardDialog(action) {
   boardDialog.showModal();
 }
 
+function computerHint() {
+  const best = analysis.get(record.length)?.best;
+  if (!best) return null;
+  return turnBoard.moves({ square: best.slice(0, 2), verbose: true }).find(move => move.lan === best);
+}
+
+function renderHints() {
+  const drill = mode === "drill" && localGame && !localGame.finished;
+  visible($("#drill-hint"), drill);
+  visible($("#drill-explain"), drill);
+  const button = $("#board-hint");
+  const note = $("#board-hint-text");
+  const computer = mode === "playing" && ["engine", "puzzle"].includes(localGame?.mode) && !localGame.finished;
+  visible(button, computer);
+  const move = hintRequested && computerHint();
+  button.disabled = !computer || !canMove() || analyzing;
+  button.textContent = move ? "收起提示" : hintRequested && analyzing ? "计算中…" : "提示";
+  visible(note, Boolean(move));
+  if (move) {
+    const promotion = move.promotion ? "，升变为" + pieceName[move.promotion] : "";
+    note.textContent = "建议走" + pieceName[move.piece] + " " + move.from + " → " + move.to + promotion + "（" + move.san + "）";
+  }
+}
+
 function renderBoardActions() {
+  renderHints();
   const action = boardOffer();
   const undo = $("#board-undo");
   const rematch = $("#board-rematch");
@@ -1090,11 +1127,12 @@ function drawChart() {
   };
 }
 
-async function analyze(all) {
+async function analyze(all, ms = 0) {
   if (analyzing || analysisBlocked()) return;
   const run = ++analysisRun;
   const indices = all ? Array.from({ length: positions.length }, (_, index) => index) : [viewPly()];
   analyzing = true;
+  renderHints();
   renderAnalysis();
   try {
     for (const ply of indices) {
@@ -1104,17 +1142,22 @@ async function analyze(all) {
       const board = new Chess(fen);
       const result = board.isCheckmate() ? { score: board.turn() === "w" ? -1 : 1, unit: "mate", pv: [] } :
         (board.isStalemate() || board.isInsufficientMaterial()) ? { score: 0, unit: "cp", pv: [] } :
-        await reviewEngine.search(fen, { depth: all ? 10 : 14, position: enginePosition(ply) });
+        await reviewEngine.search(fen, { depth: all ? 10 : 14, ms, position: enginePosition(ply) });
       if (run !== analysisRun) return;
       analysis.set(ply, result);
       if (studying() && ply === viewPly()) drawGuide();
       if (tab === "review") renderAnalysis();
     }
   } catch (error) {
-    if (run === analysisRun) report(error);
+    if (run === analysisRun) {
+      hintRequested = false;
+      report(error);
+    }
   } finally {
     if (run === analysisRun) {
       analyzing = false;
+      renderHints();
+      if (hintRequested) drawGuide();
       if (tab === "review") renderAnalysis();
     }
   }
@@ -1330,6 +1373,16 @@ $("#study-back").onclick = () => replay === null ? studyControl("study_back") : 
 $("#study-reset").onclick = () => studyControl("study_reset");
 $("#study-resume").onclick = () => studyControl("resume");
 $("#analyze").onclick = () => analyze(false);
+$("#board-hint").onclick = () => {
+  if ($("#board-hint").disabled) return;
+  hintRequested = !hintRequested;
+  if (hintRequested && !computerHint()) {
+    analyze(false, 650);
+    return;
+  }
+  renderHints();
+  drawGuide();
+};
 $("#analyze-all").onclick = () => analyze(true);
 $("#pgn").onclick = downloadPgn;
 $("#share-position").onclick = () => send("review", { ply: viewPly() });
@@ -1571,7 +1624,6 @@ training = new Training({
   stopHint: () => { if (reviewEngine.request || reviewEngine.startup) reviewEngine.cancel(); },
   finish: (result, reason) => {
     if (!localGame || localGame.finished) return;
-    training.invalidateHint();
     endLocal(result, reason);
   },
   start: (run, moves = [], saved = {}) => {
