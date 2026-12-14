@@ -407,6 +407,7 @@ def special_moves(page):
     observe_piece(page, "a8", "wn")
     expect(page.locator('[data-piece-square=a8]')).to_have_attribute("src", "/static/pieces/wn.svg")
     expect(page.locator("#room-title")).to_have_text("和棋")
+    expect(page.locator("#draw-note")).to_contain_text("子力不足")
     page.emulate_media(reduced_motion="reduce")
     local(page)
     click_move(page, "e2e4")
@@ -588,6 +589,68 @@ def choose_drill(page, item):
 
 def drill_moves(page):
     return page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.training-session')).state.moves")
+
+
+def computer_defense(browser, url, errors):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, service_workers="block")
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    # Drop or corrupt only the requested replies. Recovery must use real Stockfish.
+    page.add_init_script("""(() => {
+      window.faults = [];
+      window.searches = 0;
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function(command, ...args) {
+        if (typeof command === 'string' && command.startsWith('go ')) {
+          window.searches++;
+          const fault = window.faults.shift();
+          if (fault === 'lost') return;
+          if (fault === 'illegal') {
+            setTimeout(() => this.dispatchEvent(new MessageEvent('message', {data:'bestmove a1a2'})), 10);
+            return;
+          }
+        }
+        return post.call(this, command, ...args);
+      };
+    })()""")
+    page.goto(url)
+    items = {item["id"]: item for item in data("endgames")}
+    for key, draw, move, reply in (("krrk-01", "g7f7", "g7g8", "h8h7"),
+                                   ("kbbk-04", "c8e6", "c8d7", "h8g8")):
+        choose_drill(page, items[key])
+        click_move(page, draw)
+        expect(page.locator("#draw-note")).to_contain_text("黑方没有被将军，但已无合法走法")
+        expect(page.locator("#drill-result")).to_contain_text("逼和")
+        expect(page.locator("#board-retry")).to_be_hidden()
+        layout(page)
+        confirm_undo(page)
+        expect(page.locator("#draw-note")).to_be_hidden()
+        click_move(page, move)
+        observe_piece(page, reply[2:], "bk")
+        assert drill_moves(page) == [move, reply]
+        assert page.evaluate("window.searches") == 0
+
+    for key, move, fault in (("kbbk-01", "d8d7", "lost"), ("krrk-02", "h4h5", "illegal")):
+        choose_drill(page, items[key])
+        page.evaluate("fault => {window.searches = 0; window.faults = [fault]}", fault)
+        click_move(page, move)
+        page.wait_for_function("""JSON.parse(localStorage.getItem('quiet-chess.training-session'))
+            .state.moves.length === 2""", timeout=15000)
+        assert page.evaluate("window.searches") == 2
+        position = chess.Board(items[key]["fen"])
+        position.push_uci(move)
+        assert chess.Move.from_uci(drill_moves(page)[-1]) in position.legal_moves
+        expect(page.locator("#board-status")).to_contain_text("白方走棋")
+
+    local(page, "engine")
+    page.evaluate("window.faults = ['illegal', 'illegal']")
+    click_move(page, "e2e4")
+    expect(page.locator("#board-retry")).to_be_visible(timeout=10000)
+    expect(page.locator("#move-list button")).to_have_count(1)
+    page.locator("#board-retry").click()
+    expect(page.locator("#move-list button")).to_have_count(2, timeout=10000)
+    expect(page.locator("#board-retry")).to_be_hidden()
+    page.context.close()
+    print("Computer defense: KRRK and KBBK stalemate, undo, forced replies, lost or illegal responses and retry")
 
 
 def complete_endgame(page, item, depth):
@@ -917,15 +980,15 @@ def plain_http_training(browser, address, errors):
 
     def capture_module(response):
         path = urlsplit(response.url)
-        if path.path in ("/static/app.js", "/static/training.js"):
+        if path.path in ("/static/app.js", "/static/training.js", "/static/engine.js"):
             modules[path.path] = (path.query, response.headers.get("cache-control"))
 
     page.on("response", capture_module)
     # Use a non-loopback hostname so HTTP does not inherit localhost's secure-context exception.
     page.goto(f"http://{HTTP_TEST_HOST}:{urlsplit(address).port}/")
     assert page.evaluate("[isSecureContext, typeof crypto.randomUUID]") == [False, "undefined"]
-    assert modules == {"/static/app.js": ("v=1.1.8", "no-cache"),
-                       "/static/training.js": ("v=1.1.6", "no-cache")}
+    assert modules == {path: ("v=1.1.9", "no-cache")
+                       for path in ("/static/app.js", "/static/training.js", "/static/engine.js")}
 
     for category in ("KQK", "KRK", "KRRK", "KQRK", "KBNK", "pawn", "mate1", "mate2", "mate3"):
         page.locator('.nav [data-page=training]').click()
@@ -986,10 +1049,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.7')")
+    page.evaluate("caches.open('quiet-chess-v1.1.8')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.8"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.9"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
@@ -1055,6 +1118,7 @@ def main():
         browser_args = [] if args.url else ["--no-proxy-server", f"--host-resolver-rules=MAP {HTTP_TEST_HOST} 127.0.0.1"]
         browser = playwright.chromium.launch(executable_path=args.browser_executable, args=browser_args)
         print("Chromium", browser.version)
+        computer_defense(browser, address, errors)
         online(browser, address, errors)
         context = browser.new_context(viewport={"width": 1366, "height": 768}, service_workers="block")
         url = urlsplit(address)

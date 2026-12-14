@@ -1,7 +1,7 @@
 import { randomHex } from "./random-id.js";
 import { Chess } from "./vendor/chess.js";
-import { Engine } from "./engine.js";
-import { Training, legacyPuzzles } from "./training.js?v=1.1.6";
+import { Engine } from "./engine.js?v=1.1.9";
+import { Training, legacyPuzzles } from "./training.js?v=1.1.9";
 import { Editor, validFen } from "./editor.js";
 import { BoardMotion, motionDuration, reducedMotion } from "./board-motion.js";
 
@@ -44,7 +44,7 @@ let watch = false;
 let session = 0;
 let socket = null;
 let reconnectTimer;
-let replyTimer;
+let finishReplyDelay;
 const replyDelay = 1500;
 let connected = false;
 let receivedAt = 0;
@@ -353,10 +353,13 @@ function updateBoard() {
     positions = [turnBoard.fen()];
     boardGameId = game?.id;
   }
-  for (const uci of moves.slice(record.length)) {
-    record.push(turnBoard.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }));
-    positions.push(turnBoard.fen());
-  }
+  for (const uci of moves.slice(record.length)) appendMove(uci);
+}
+
+function appendMove(uci) {
+  const move = turnBoard.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  record.push(move);
+  positions.push(turnBoard.fen());
 }
 
 function viewPly() { return Math.min(replay ?? record.length, record.length); }
@@ -493,7 +496,7 @@ async function submitMove(uci) {
       training.feedback("这步合法，但对方有办法逃脱。再试一次。", true);
       return;
     }
-    if (mode === "drill" && training.current.item.type === "mate") training.current.feedback = "正确。";
+    if (mode === "drill") training.current.feedback = training.current.item.type === "mate" ? "正确。" : "";
     commitLocal(uci);
     queueEngine();
   }
@@ -573,7 +576,6 @@ function renderRoom() {
   if (isLocal && !studying()) {
     if (!ended) actions.push(button("local-resign", "认输", { className: "danger" }));
     if (!ended && localGame.mode === "human") actions.push(button("local-draw", "和棋"), button("local-swap", "交换黑白"));
-    if (!ended && localGame.engineFailed) actions.push(button("retry-engine", "重试电脑"));
     if (!canReplayLocal()) actions.push(button("local-restart", ended ? "再来一局" : "重开练习"));
   }
   html($("#actions"), actions.join(""));
@@ -597,6 +599,19 @@ function renderRoom() {
 
 function resultTitle(result) {
   return result === "1-0" ? "白方获胜" : result === "0-1" ? "黑方获胜" : result === "1/2-1/2" ? "和棋" : "棋局结束";
+}
+
+function drawExplanation(game) {
+  if (game?.result !== "1/2-1/2" || replay !== null) return "";
+  const reason = game.reason_label || game.reason;
+  if (reason === "逼和") {
+    return "逼和 · " + colors[turnBoard.turn()] + "没有被将军，但已无合法走法，本局和棋。";
+  }
+  if (reason === "子力不足") return "子力不足 · 双方剩余的棋子都无法完成将杀。";
+  if (reason === "三次重复局面" || reason === "五次重复局面") return reason + "，本局和棋。";
+  if (reason === "五十回合规则") return "连续 50 回合没有吃子或移动兵，本局和棋。";
+  if (reason === "七十五回合规则") return "连续 75 回合没有吃子或移动兵，本局和棋。";
+  return reason ? "和棋 · " + reason : "本局和棋。";
 }
 
 function renderMoves() {
@@ -662,6 +677,7 @@ function render() {
   $("#board-status").textContent = studying() ? studyStatus() :
     mode === "editor" ? colors[editor.data.turn] + "先走" : !game ? (handicapPanels.get(mode)?.preview ? "让子开局" : "标准开局") : replay !== null ?
     "复盘 · " + (viewPly() === 0 ? "起始局面" : record[viewPly() - 1].san) : game.finished ? resultTitle(game.result) :
+    localGame?.engineFailed ? "电脑应手失败" :
     state && !game.active ? "等棋友入座后开局" : localGame?.thinking ? (mode === "drill" && training.current.item.type === "mate" ? "对方应手中…" : "电脑思考中…") :
     colors[turnBoard.turn()] + "走棋" + (turnBoard.isCheck() ? " · 将军" : "");
   $("#footer-status").textContent = mode === "room" ? (connected ? "联机已连接" : "连接中 · 自动重连") :
@@ -750,16 +766,18 @@ function endLocal(result, reason) {
 
 function commitLocal(uci) {
   if (hintRequested) cancelAnalysis();
+  appendMove(uci);
   localGame.moves.push(uci);
-  updateBoard();
   playSound(record.at(-1));
   const repetitions = positions.filter(fen => fen.split(" ").slice(0, 4).join(" ") ===
     turnBoard.fen().split(" ").slice(0, 4).join(" ")).length;
   if (turnBoard.isCheckmate()) endLocal(resultFor(opponent(turnBoard.turn())), "将杀");
   else if (turnBoard.isStalemate()) endLocal("1/2-1/2", "逼和");
   else if (turnBoard.isInsufficientMaterial()) endLocal("1/2-1/2", "子力不足");
-  else if (Number(turnBoard.fen().split(" ")[4]) >= 150 || repetitions >= 5) endLocal("1/2-1/2", "自动和棋");
-  else if (mode === "drill" && (turnBoard.isDrawByFiftyMoves() || repetitions >= 3)) endLocal("1/2-1/2", "规则和棋");
+  else if (Number(turnBoard.fen().split(" ")[4]) >= 150) endLocal("1/2-1/2", "七十五回合规则");
+  else if (repetitions >= 5) endLocal("1/2-1/2", "五次重复局面");
+  else if (mode === "drill" && turnBoard.isDrawByFiftyMoves()) endLocal("1/2-1/2", "五十回合规则");
+  else if (mode === "drill" && repetitions >= 3) endLocal("1/2-1/2", "三次重复局面");
   else if (localGame.limit && record.length >= localGame.limit) {
     localGame.moves.pop();
     updateBoard();
@@ -781,8 +799,42 @@ function enginePosition(ply) {
 
 function cancelComputerReply() {
   playingRun++;
-  clearTimeout(replyTimer);
+  finishReplyDelay?.();
   playingEngine.cancel();
+}
+
+function waitForReplyTime(replyAt) {
+  return new Promise(resolve => {
+    const timer = setTimeout(finish, Math.max(0, Math.ceil(replyAt - performance.now())));
+    function finish() {
+      clearTimeout(timer);
+      finishReplyDelay = null;
+      resolve();
+    }
+    finishReplyDelay = finish;
+  });
+}
+
+async function computerMove(current, legal, run) {
+  if (legal.length === 1) return legal[0];
+  const fen = turnBoard.fen();
+  const options = {
+    level: current.level, ms: [140, 270, 450, 950][[0, 6, 12, 20].indexOf(current.level)] ?? 420,
+    position: enginePosition(record.length), timeoutMs: 4000,
+  };
+  // Retry once with a fresh worker. A cancelled search belongs to an older position.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { best } = await playingEngine.search(fen, options);
+      if (!legal.includes(best)) throw new Error("电脑返回的走法不适用于当前局面。");
+      return best;
+    } catch (error) {
+      if (run !== playingRun) throw error;
+      if (playingEngine.worker) playingEngine.fail(error);
+      if (attempt === 1) throw error;
+      $("#board-status").textContent = "正在重试电脑应手…";
+    }
+  }
 }
 
 async function queueEngine() {
@@ -794,29 +846,30 @@ async function queueEngine() {
     return;
   }
 
+  const legal = turnBoard.moves({ verbose: true }).map(move => move.lan);
+  if (!legal.length) {
+    if (turnBoard.isCheckmate()) endLocal(resultFor(current.side), "将杀");
+    else endLocal("1/2-1/2", "逼和");
+    return;
+  }
   const run = ++playingRun;
+  const stillCurrent = () => localGame === current && run === playingRun && !current.finished;
   const replyAt = performance.now() + replyDelay;
   current.thinking = true;
   current.engineFailed = false;
   render();
   try {
-    const move = tactical ? training.defense(current) : (await playingEngine.search(turnBoard.fen(), {
-      level: current.level, ms: [140, 270, 450, 950][[0, 6, 12, 20].indexOf(current.level)] ?? 420,
-      position: enginePosition(record.length),
-    })).best;
-    if (localGame !== current || run !== playingRun) return;
-    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) {
-      throw new Error(tactical ? "这道题缺少防守分支。" : "电脑没有返回可用着法。");
-    }
-    replyTimer = setTimeout(() => {
-      if (localGame !== current || run !== playingRun || current.finished) return;
-      current.thinking = false;
-      commitLocal(move);
-    }, Math.max(0, Math.ceil(replyAt - performance.now())));
+    const move = tactical ? training.defense(current) : await computerMove(current, legal, run);
+    if (!stillCurrent()) return;
+    if (!legal.includes(move)) throw new Error("这道题缺少合法防守分支。");
+    await waitForReplyTime(replyAt);
+    if (!stillCurrent()) return;
+    current.thinking = false;
+    commitLocal(move);
   } catch (error) {
-    if (localGame === current && run === playingRun && current.thinking) {
+    if (stillCurrent()) {
       current.thinking = false;
-      current.engineFailed = true;
+      current.engineFailed = turnBoard.turn() !== current.side;
       render();
       report(error);
     }
@@ -887,12 +940,15 @@ function computerHint() {
 }
 
 function renderHints() {
-  const drill = mode === "drill" && localGame && !localGame.finished;
-  visible($("#drill-hint"), drill);
+  const active = localGame && !localGame.finished;
+  const drill = mode === "drill" && active;
+  const failed = active && localGame.engineFailed;
+  visible($("#board-retry"), failed);
+  visible($("#drill-hint"), drill && !failed);
   visible($("#drill-explain"), drill);
   const button = $("#board-hint");
   const note = $("#board-hint-text");
-  const computer = mode === "playing" && ["engine", "puzzle"].includes(localGame?.mode) && !localGame.finished;
+  const computer = active && !failed && mode === "playing" && ["engine", "puzzle"].includes(localGame.mode);
   visible(button, computer);
   const move = hintRequested && computerHint();
   button.disabled = !computer || !canMove() || analyzing;
@@ -906,6 +962,9 @@ function renderHints() {
 
 function renderBoardActions() {
   renderHints();
+  const draw = drawExplanation(getGame());
+  visible($("#draw-note"), Boolean(draw));
+  $("#draw-note").textContent = draw;
   const action = boardOffer();
   const undo = $("#board-undo");
   const rematch = $("#board-rematch");
@@ -1490,7 +1549,6 @@ $("#room").onclick = event => {
     persistLocal();
     render();
   }
-  else if (action === "retry-engine") queueEngine();
   else if (action === "local-restart" && (localGame.finished || !record.length || confirm("重新开始这一局？"))) {
     newLocal(localGame.settings);
   } else if (action === "local-resign" && confirm("确定认输吗？")) {
@@ -1642,7 +1700,7 @@ training = new Training({
     queueEngine();
   },
 });
-$("#drill-retry").onclick = queueEngine;
+$("#board-retry").onclick = queueEngine;
 async function submitBoardOffer(action, choice) {
   const requestSession = session;
   boardOfferSubmitting = requestSession;

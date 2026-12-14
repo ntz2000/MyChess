@@ -518,7 +518,6 @@ export class Training {
         text("p", item.explanation));
     }
     $("#drill-stop").hidden = run.finished;
-    $("#drill-retry").hidden = !game.engineFailed || run.finished;
     $("#drill-prev").disabled = this.cursor === 0;
     $("#drill-next").disabled = !run.finished || this.cursor >= this.quantity - 1;
     $("#drill-skip").hidden = run.finished;

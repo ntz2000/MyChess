@@ -59,14 +59,14 @@ export class Engine {
     }
   }
 
-  async search(fen, { level = 20, depth = 12, ms = 0, position = "" } = {}) {
+  async search(fen, { level = 20, depth = 12, ms = 0, position = "", timeoutMs = 20000 } = {}) {
     const generation = this.generation;
     await this.open();
     while (this.draining) await this.draining.promise;
     if (generation !== this.generation || !this.worker) throw new Error("计算已取消。");
     if (this.request) throw new Error("Stockfish 正在计算。");
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => this.fail(new Error("Stockfish 计算超时。")), 20000);
+      const timeout = setTimeout(() => this.fail(new Error("Stockfish 计算超时。")), timeoutMs);
       this.request = { timeout, resolve, reject, info: null, sign: fen.split(" ")[1] === "b" ? -1 : 1 };
       this.worker.postMessage("setoption name Skill Level value " + level);
       this.worker.postMessage("position fen " + (position || fen));
@@ -82,7 +82,10 @@ export class Engine {
       clearTimeout(this.request.timeout);
       this.request.reject(error);
     }
-    this.worker?.terminate();
+    if (this.worker) {
+      this.worker.onmessage = this.worker.onerror = null;
+      this.worker.terminate();
+    }
     this.worker = this.ready = this.request = null;
   }
 
