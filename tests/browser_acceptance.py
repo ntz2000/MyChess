@@ -138,6 +138,19 @@ def shared_study(w, b, watch):
     expect(watch.locator(".movable")).to_have_count(0)
     expect(w.locator("#analysis-summary")).to_contain_text("建议", timeout=20000)
     expect(w.locator(".board-guide path")).to_have_count(1)
+    expect(watch.locator("#mark-tools")).to_be_hidden()
+    w.locator("#mark-toggle").click()
+    drag(w, "e2", "e4")
+    for page in (w, b, watch):
+        expect(page.locator('.board-marks [data-squares="e2e4"] path')).to_have_count(1)
+    b.locator("#mark-toggle").click()
+    b.locator("[data-square=d5]").click()
+    expect(w.locator('.board-marks [data-by="b"] circle')).to_have_count(1)
+    b.locator("#flip").click()
+    expect(b.locator('.board-marks [data-squares="e2e4"] circle')).to_have_attribute("cx", "4.5")
+    b.locator("#mark-clear").click()
+    expect(w.locator(".board-marks g")).to_have_count(0)
+    w.locator("#mark-toggle").click()
     click_move(w, "d8d5")
     observe_piece(b, "d5", "bq")
     click_move(b, "b1c3")
@@ -967,6 +980,15 @@ def iphone_webkit(browser, url, errors):
     page.locator("#study-start").tap()
     guest.locator("#board-dialog-confirm").tap()
     expect(page.locator("#study-actions")).to_be_visible()
+    page.locator("#mark-toggle").tap()
+    page.locator("[data-square=e4]").tap()
+    expect(guest.locator('.board-marks [data-squares="e4"] circle')).to_have_count(1)
+    page.locator("#mark-toggle").tap()
+    page.locator("#fullscreen").tap()
+    expect(page.locator(".sidebar")).to_be_hidden()
+    expect(page.locator("#fullscreen")).to_be_in_viewport()
+    page.locator("#fullscreen").tap()
+    expect(page.locator(".sidebar")).to_be_visible()
     layout(page)
     guest.locator("#study-resume").tap()
     expect(page.locator("#room-title")).to_have_text("对局进行中")
@@ -1045,7 +1067,7 @@ def plain_http_training(browser, address, errors):
     # Use a non-loopback hostname so HTTP does not inherit localhost's secure-context exception.
     page.goto(f"http://{HTTP_TEST_HOST}:{urlsplit(address).port}/")
     assert page.evaluate("[isSecureContext, typeof crypto.randomUUID]") == [False, "undefined"]
-    assert modules == {path: ("v=1.1.10", "no-cache")
+    assert modules == {path: ("v=1.2.0", "no-cache")
                        for path in ("/static/app.js", "/static/training.js", "/static/engine.js")}
 
     for category in ("KQK", "KRK", "KRRK", "KQRK", "KBNK", "pawn", "mate1", "mate2", "mate3"):
@@ -1110,10 +1132,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.9')")
+    page.evaluate("caches.open('quiet-chess-v1.1.10')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.10"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.2.0"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()

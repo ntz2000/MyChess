@@ -262,6 +262,7 @@ def snapshot(room, board, token):
                                     "proposal", "review", "revision")},
             "handicap": game.get("handicap", []), "reason_label": reason_label(game), "turn": side(board),
             "clock": live_clock(room, board, now), "active": active, "study": game.get("study"),
+            "marks": game.get("marks", []),
             "claimable": active and role == side(board) and board.can_claim_draw(),
         }
     }
@@ -439,6 +440,25 @@ def study_action(game, body, now):
         game["study"] = branch
     else:
         raise HTTPException(409, "共同分析中，请先返回对局。")
+    game.pop("marks", None)
+
+
+def annotate(game, body, role):
+    if body.ply != len(game["study"]):
+        raise HTTPException(409, "请回到最新试走局面再标记。")
+    if body.action == "clear_marks":
+        game.pop("marks", None)
+        return
+    if not re.fullmatch(r"[a-h][1-8](?:[a-h][1-8])?", body.body) or body.body[:2] == body.body[2:]:
+        raise HTTPException(422, "标记坐标无效。")
+    marks = game.setdefault("marks", [])
+    mark = {"by": role, "squares": body.body}
+    if mark in marks:
+        marks.remove(mark)
+    elif len(marks) >= 24:
+        raise HTTPException(409, "请先清除部分标记。")
+    else:
+        marks.append(mark)
 
 
 def apply_action(room, board, role, body, now):
@@ -455,6 +475,11 @@ def apply_action(room, board, role, body, now):
     if body.revision != game["revision"]:
         raise HTTPException(409, "对局已更新，请重试。")
     if game.get("study") is not None:
+        # Room version orders annotations. The chess position revision stays
+        # unchanged so a concurrent mark cannot discard a move or engine result.
+        if action in {"mark", "clear_marks"}:
+            annotate(game, body, role)
+            return board
         study_action(game, body, now)
     elif action == "move" and active:
         play_move(room, board, role, body.uci, now)

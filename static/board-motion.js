@@ -25,6 +25,8 @@ export class BoardMotion {
     this.guide.setAttribute("viewBox", "0 0 8 8");
     this.guide.setAttribute("aria-hidden", "true");
     this.guide.classList.add("board-guide");
+    this.annotations = this.guide.cloneNode(false);
+    this.annotations.classList.replace("board-guide", "board-marks");
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         this.finish();
@@ -43,7 +45,8 @@ export class BoardMotion {
     this.frame = null;
     this.lastGuide = null;
     this.guide.replaceChildren();
-    this.board.append(this.layer, this.guide);
+    this.annotations.replaceChildren();
+    this.board.append(this.layer, this.guide, this.annotations);
   }
 
   finish() {
@@ -196,17 +199,31 @@ export class BoardMotion {
   arrow(move) {
     if (move === this.lastGuide) return;
     this.lastGuide = move;
+    this.guide.replaceChildren();
+    if (move) this.drawMark(this.guide, move);
+  }
+
+  marks(marks) {
+    this.annotations.replaceChildren();
+    for (const { by, squares } of marks) {
+      const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      group.dataset.by = by;
+      group.dataset.squares = squares;
+      this.drawMark(group, { from: squares.slice(0, 2), to: squares.slice(2) });
+      this.annotations.append(group);
+    }
+  }
+
+  drawMark(layer, move) {
     const at = square => {
       const index = this.squares.indexOf(square);
       return [index % 8 + .5, Math.floor(index / 8) + .5];
     };
-    this.guide.replaceChildren();
-    if (!move) return;
     const [x, y] = at(move.from);
     const svg = "http://www.w3.org/2000/svg";
     const ring = document.createElementNS(svg, "circle");
     for (const [name, value] of Object.entries({ cx: x, cy: y, r: .42, fill: "none", "stroke-width": .08 })) ring.setAttribute(name, value);
-    this.guide.append(ring);
+    layer.append(ring);
     if (!move.to) return;
     const [toX, toY] = at(move.to);
     const distance = Math.hypot(toX - x, toY - y);
@@ -220,7 +237,7 @@ export class BoardMotion {
       " M" + (head[0] + dy * .17) + " " + (head[1] - dx * .17) + " L" + tip.join(" ") +
       " L" + (head[0] - dy * .17) + " " + (head[1] + dx * .17) + " Z");
     arrow.setAttribute("stroke-width", ".13");
-    this.guide.append(arrow);
+    layer.append(arrow);
   }
 
   beginDrag(square, x, y, lift) {

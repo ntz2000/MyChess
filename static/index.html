@@ -8,8 +8,8 @@
   <title>静棋 · 国际象棋</title>
   <link rel="icon" href="/static/icon-192.png">
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/style.css?v=1.1.10">
-  <script type="module" src="/static/app.js?v=1.1.10"></script>
+  <link rel="stylesheet" href="/static/style.css?v=1.2.0">
+  <script type="module" src="/static/app.js?v=1.2.0"></script>
 </head>
 <body>
   <header class="topbar">
@@ -58,12 +58,19 @@
         <button id="study-reset" class="secondary board-action" type="button">重置试走</button>
         <button id="study-resume" class="primary board-action" type="button">继续对局</button>
       </div>
+      <div id="mark-tools" hidden>
+        <button id="mark-toggle" type="button" class="secondary" aria-pressed="false">画箭头</button>
+        <span id="mark-help">拖动画箭头，点格画圈</span>
+        <button id="mark-clear" type="button" class="text-button">清除标记</button>
+      </div>
       <div class="board-tools">
         <div id="board-status" class="board-status" aria-live="polite"></div>
         <div class="board-view">
           <button id="study-start" class="text-button" type="button" hidden>局中分析</button>
+          <button id="position-open" class="text-button" type="button" hidden>收藏局面</button>
           <button id="palette" class="text-button" type="button">棋盘配色</button>
           <button id="flip" class="text-button" type="button">翻转棋盘</button>
+          <button id="fullscreen" class="text-button" type="button" hidden>全屏</button>
         </div>
       </div>
     </section>
@@ -158,6 +165,7 @@
           </div>
           <label id="training-limit-label" hidden>挑战步数（0 为不限）<input id="training-limit" type="number" min="0" max="200" value="0"></label>
           <button id="training-start" type="button" class="primary" disabled>开始训练</button>
+          <button id="training-generate" type="button" class="secondary" hidden>随机生成新残局</button>
           <button data-page="editor" type="button" class="secondary">自定义摆棋</button>
         </div>
         <details id="daily-options" class="details daily-options" hidden>
@@ -246,6 +254,10 @@
         </form>
         <div id="actions" class="actions"></div>
         <div id="proposal" class="proposal" hidden></div>
+        <div class="after-game" hidden>
+          <button class="secondary" id="continue-here" type="button">从此处挑战电脑</button>
+          <button class="text-button" id="review-open" type="button">查看复盘</button>
+        </div>
         <div class="inner-tabs" aria-label="棋局信息">
           <button data-tab="moves" aria-pressed="true">棋谱</button>
           <button data-tab="chat" aria-pressed="false" hidden>聊天</button>
@@ -281,9 +293,11 @@
             <button id="study-request" class="primary" type="button" hidden>邀请分析</button>
             <button id="analyze" class="primary" type="button">分析当前局面</button>
             <button id="analyze-all" class="secondary" type="button">分析整局</button>
+            <button id="review-stop" class="text-button" type="button" hidden>停止分析</button>
           </div>
           <div id="analysis-summary" class="analysis-summary" aria-live="polite"></div>
           <div id="evaluation-chart" class="evaluation-chart"></div>
+          <div id="review-report" hidden></div>
           <form id="explain-form" class="inline-form" hidden>
             <input name="access" type="password" placeholder="讲棋访问码" aria-label="讲棋访问码" autocomplete="off" required>
             <button class="secondary" type="submit">AI 讲棋</button>
@@ -295,6 +309,10 @@
       <section id="history" class="panel" hidden>
         <div class="panel-heading"><h1>我的棋谱</h1><p>已结束的联机对局与本机练习。</p></div>
         <div class="stats" id="stats"></div>
+        <details class="details" id="saved-positions">
+          <summary id="saved-count">收藏局面</summary>
+          <div class="history-list" id="saved-list"></div>
+        </details>
         <div class="history-list" id="history-list"></div>
       </section>
     </aside>
@@ -317,8 +335,36 @@
       <label>走棋动画<select id="motion-setting"><option value="off">关闭</option><option value="fast">快速</option><option value="normal">标准</option><option value="slow">舒缓</option></select></label>
       <label><input id="motion-follow-system" type="checkbox"> 跟随系统减少动态效果</label>
       <p id="motion-note" class="training-note" hidden>系统已开启减少动态效果，棋子当前直接落位。</p>
-      <label><input id="sound-setting" type="checkbox"> 走棋音效</label>
+      <label><input id="sound-setting" type="checkbox"> 走棋音效（落子、吃子、将军、将杀）</label>
+      <label><input id="auto-review" type="checkbox"> 对局结束后自动复盘</label>
       <button class="primary">完成</button>
+    </form>
+  </dialog>
+  <dialog id="stalemate-warning" class="share-dialog board-dialog" aria-labelledby="warning-title">
+    <form method="dialog">
+      <h2 id="warning-title">这一步会逼和</h2>
+      <p>对方的王没有被将军，却已经无路可走。留一个逃格，或试试直接将杀。</p>
+      <div class="board-dialog-choices">
+        <button value="play" class="secondary">仍然走这步</button>
+        <button value="cancel" class="primary" autofocus>换一步</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="position-dialog" class="share-dialog board-dialog" aria-labelledby="position-title">
+    <form method="dialog">
+      <h2 id="position-title">收藏局面</h2>
+      <p id="position-info"></p>
+      <label>局面名称<input id="position-name" maxlength="36" autocomplete="off"></label>
+      <div class="form-row">
+        <label>我执<select id="position-side"><option value="w">白方</option><option value="b">黑方</option></select></label>
+        <label>电脑难度<select id="position-level"><option value="0">入门</option><option value="6">休闲</option><option value="12" selected>进阶</option><option value="20">最强</option></select></label>
+      </div>
+      <button id="position-play" type="button" class="primary">挑战电脑</button>
+      <button id="position-edit" type="button" class="secondary">在摆棋编辑器打开</button>
+      <div class="board-dialog-choices">
+        <button class="secondary" value="cancel">关闭</button>
+        <button id="position-save" type="button" class="primary">收藏局面</button>
+      </div>
     </form>
   </dialog>
   <dialog id="result-dialog" class="share-dialog board-dialog" aria-labelledby="result-title" aria-describedby="result-reason">

@@ -13,6 +13,7 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const depthNames = ["", "一步杀", "两步杀", "三步杀"];
 const mateFiles = ["mate1", "mate2", "mate3"];
+const materials = { KQK: "Q", KRK: "R", KRRK: "RR", KBBK: "BB", KQRK: "QR", KBNK: "BN" };
 const dailyGroups = [...mateFiles, "king"];
 const dailyDefaults = { counts: [3, 3, 1, 1], difficulty: "" };
 const percent = (a, b) => b ? Math.round(a * 100 / b) + "%" : "—";
@@ -55,6 +56,40 @@ function text(tag, content, className = "") {
   return element;
 }
 
+// Keep the domain in sync with tools/verify_random_endgames.py. The stronger
+// side starts, and no attacking piece touches the defending king.
+function generatedItem(template, squares, side = "w") {
+  const pieces = "Kk" + materials[template.group];
+  const cells = Array(64).fill(".");
+  squares.forEach((square, index) => { cells[square] = pieces[index]; });
+  const ranks = Array.from({ length: 8 }, (_, i) => cells.slice(i * 8, i * 8 + 8).join("").replace(/\.+/g, gap => gap.length));
+  const fen = ranks.join("/") + " w - - 0 1";
+  return { ...template, id: ["random", template.group, side, ...squares].join("-"), fen: side === "w" ? fen : mirrored(fen),
+    title: template.title + " · 随机", type: "generated", side, turn: side, source: "random/syzygy" };
+}
+
+export function generateKing(template, used, side = "w") {
+  const material = materials[template.group];
+  const x = s => s % 8, y = s => Math.floor(s / 8);
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const squares = Array.from({ length: material.length + 2 }, () => Math.floor(Math.random() * 64));
+    if (new Set(squares).size !== squares.length) continue;
+    const [, king, a, b] = squares;
+    if (material === "BN" && Math.min(x(b), y(b), 7 - x(b), 7 - y(b)) < 2) continue;
+    if (squares.some(s => s !== king && Math.max(Math.abs(x(s) - x(king)), Math.abs(y(s) - y(king))) < 2)) continue;
+    if (material === "BB" && (x(a) + y(a) + x(b) + y(b)) % 2 === 0) continue;
+    if (["BB", "RR"].includes(material) && a > b) [squares[2], squares[3]] = [b, a];
+    const item = generatedItem(template, squares);
+    if (used.has(item.fen)) continue;
+    const board = new Chess(item.fen);
+    const defender = board.findPiece({ color: "b", type: "k" })[0];
+    if (board.isAttacked(defender, "w") || board.isGameOver() || board.moves().some(san => san.endsWith("#"))) continue;
+    used.add(item.fen);
+    return side === "b" ? generatedItem(template, squares, side) : item;
+  }
+  throw new Error("本次未能生成新局面，请重试。");
+}
+
 function winningSide(result) {
   return result === "1-0" ? "w" : result === "0-1" ? "b" : null;
 }
@@ -78,6 +113,7 @@ export class Training {
     this.host = host;
     this.records = host.get("training-progress", {});
     $("#training-start").onclick = () => this.startSelected();
+    $("#training-generate").onclick = () => this.generate().catch(host.report);
     $("#drill-hint").onclick = () => this.hint();
     $("#drill-restart").onclick = () => {
       if (!this.current.finished) this.host.finish("*", "重新开始");
@@ -136,14 +172,23 @@ export class Training {
   }
 
   async metadata() {
-    return [...await this.load("index"), ...this.personal()];
+    const index = await this.load("index");
+    const generated = this.host.get("generated-ids", []).map(id => {
+      const [, group, side] = id.split("-");
+      return { ...index.find(item => item.group === group), id, side, type: "generated", title: trainingGroups[group] + " · 随机" };
+    });
+    return [...index, ...this.personal(), ...generated];
   }
 
   async materialize(entries) {
     const names = [...new Set(entries.map(item => item.file).filter(Boolean))];
     const data = [...(await Promise.all(names.map(name => this.load(name)))).flat(), ...this.personal()];
     const items = new Map(data.map(item => [item.id, item]));
-    return entries.map(item => items.get(item.id)).filter(Boolean);
+    return entries.map(item => {
+      if (item.type !== "generated") return items.get(item.id);
+      const [, group, side, ...coords] = item.id.split("-");
+      return generatedItem(data.find(entry => entry.group === group), coords.map(Number), side);
+    }).filter(Boolean);
   }
 
   async daily(update) {
@@ -195,7 +240,7 @@ export class Training {
     const counts = items.reduce((sum, item) => sum + (this.records[item.id]?.attempts || 0), 0);
     $("#training-stats").textContent = "累计 " + counts + " 次练习 · 连续 " + this.streak() + " 天";
     $("#training-category-list").replaceChildren(...groups.map(([group, title]) => {
-      const list = items.filter(item => item.group === group || item.type === group ||
+      const list = items.filter(item => (item.type !== "generated" && item.group === group) || item.type === group ||
         (group === "tactics" && item.type === "mate") || (group === "favorites" && favorites.includes(item.id)) ||
         (group === "errors" && this.records[item.id]?.wrong) ||
         (group === "daily" && daily?.date === localDay() && daily.ids.includes(item.id)));
@@ -223,13 +268,14 @@ export class Training {
     const loading = ++this.loading;
     const category = $("#training-category").value;
     $("#training-start").disabled = true;
+    $("#training-generate").hidden = true;
     $("#training-load").textContent = "正在载入局面…";
     try {
       const metadata = await this.metadata();
       const favorites = this.host.get("training-favorites", []);
       const dayList = await this.daily().catch(error => { if (category === "daily") throw error; return []; });
       const candidates = category === "daily" ? dayList : metadata.filter(item =>
-        item.group === category || item.type === category || (category === "tactics" && item.type === "mate") ||
+        (item.type !== "generated" && item.group === category) || item.type === category || (category === "tactics" && item.type === "mate") ||
         (category === "favorites" && favorites.includes(item.id)) || (category === "errors" && this.records[item.id]?.wrong));
       if (loading !== this.loading) return;
       $("#daily-options").hidden = category !== "daily";
@@ -247,6 +293,7 @@ export class Training {
         (!themes.value || item.themes.includes(themes.value)) && (!side || item.side === side));
       this.pool = pool;
       this.fillPositions(pool);
+      $("#training-generate").hidden = !pool.length || !(category === "king" || materials[category]);
     } catch (error) {
       if (loading === this.loading) $("#training-load").textContent = error.message;
     }
@@ -267,6 +314,36 @@ export class Training {
       color: $("#training-color").value,
       limit: Math.min(200, Math.max(0, Number($("#training-limit").value) || 0)),
     };
+  }
+
+  async generate() {
+    const guard = this.loading;
+    const settings = this.settings();
+    const quantity = Number($("#training-quantity").value);
+    const button = $("#training-generate");
+    button.disabled = true;
+    try {
+      const data = await this.load("endgames");
+      const templates = [...new Set(this.pool.filter(item => item.type === "king").map(item => item.group))]
+        .map(group => data.find(item => item.group === group));
+      if (!templates.length || guard !== this.loading || !this.host.inCenter()) return;
+      const used = new Set(data.map(item => item.fen));
+      const ids = new Set(this.host.get("generated-ids", []));
+      const queue = [];
+      for (let attempts = 0; queue.length < quantity; attempts++) {
+        if (attempts > quantity * 20) throw new Error("暂时没有找到未练过的局面，请换一个专项。");
+        const item = generateKing(templates[Math.floor(Math.random() * templates.length)], used, settings.color);
+        if (!ids.has(item.id)) queue.push(item);
+        if (queue.length % 3 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+        if (guard !== this.loading || !this.host.inCenter()) return;
+      }
+      this.host.put("generated-ids", [...ids, ...queue.map(item => item.id)]);
+      this.queue = queue;
+      this.batch = {};
+      this.cursor = 0;
+      this.quantity = queue.length;
+      this.launch(queue[0], settings);
+    } finally { button.disabled = false; }
   }
 
   async startSelected() {
@@ -462,7 +539,7 @@ export class Training {
   phase(game, board) {
     const { lesson, type } = this.current.item;
     if (!lesson) return 0;
-    if (type !== "king") return Math.min(lesson.length - 1, Math.floor(this.playerMoves(game) / 3));
+    if (!["king", "generated"].includes(type)) return Math.min(lesson.length - 1, Math.floor(this.playerMoves(game) / 3));
     const king = board.findPiece({ type: "k", color: opposite(this.current.color) })[0];
     const friend = board.findPiece({ type: "k", color: this.current.color })[0];
     if (!king || !friend) return 0;
