@@ -187,6 +187,46 @@ class ChessTests(unittest.TestCase):
         self.assertTrue(switched["game"]["active"])
         self.assertEqual(self.req("/history")[0]["id"], record["id"])
 
+    def test_finished_undo_requires_consent_and_replaces_only_current_result(self):
+        state = self.join(self.open(minutes=2, increment=3))
+        state = self.act(state, self.black, "resign")
+        self.act(state, self.white, "propose", kind="undo", status=409)
+        old_id = state["game"]["id"]
+        state = self.act(state, self.white, "propose", kind="rematch")
+        state = self.act(state, self.black, "answer", accepted=True)
+        # Seats swapped on rematch.
+        for token, move in [(self.black, "f2f3"), (self.white, "e7e5"), (self.black, "g2g4"), (self.white, "d8h4")]:
+            state = self.act(state, token, "move", uci=move)
+        game_id = state["game"]["id"]
+        self.assertEqual(state["game"]["result"], "0-1")
+        state = self.act(state, self.white, "review", ply=2)
+        self.act(state, self.watcher, "propose", kind="undo", status=403)
+        request = self.act(state, self.white, "propose", kind="undo")
+        self.act(request, self.white, "answer", accepted=True, status=409)
+        state = self.act(request, self.black, "answer", accepted=False)
+        self.assertTrue(state["game"]["finished"])
+        self.assertEqual(len(self.req("/history")), 2)
+        state = self.act(state, self.white, "propose", kind="undo")
+        state = self.act(state, self.white, "withdraw")
+        state = self.act(state, self.black, "propose", kind="undo")
+        self.act(request, self.black, "answer", accepted=True, status=409)
+        state = self.act(state, self.white, "answer", accepted=True)
+        game = state["game"]
+        self.assertTrue(game["active"])
+        self.assertIsNone(game["finished"])
+        self.assertIsNone(game["reason"])
+        self.assertEqual((game["id"], game["result"], game["review"], game["turn"]), (game_id, "*", 0, "b"))
+        self.assertEqual(game["moves"], ["f2f3", "e7e5", "g2g4"])
+        self.assertTrue(120000 < game["clock"]["b"] <= 123000)
+        self.assertEqual([item["id"] for item in self.req("/history")], [old_id])
+        state = self.act(state, self.white, "move", uci="b8c6")
+        self.act(state, self.white, "resign")
+        history = self.req("/history")
+        self.assertEqual(len(history), 2)
+        record = next(item for item in history if item["id"] == game_id)
+        self.assertEqual(record["result"], "1-0")
+        self.assertIn("Nc6", record["pgn"])
+
     def expire(self, room):
         with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("UPDATE rooms SET data=json_set(data,'$.game.started',0) WHERE code=?", (room["code"],))
@@ -238,6 +278,7 @@ class ChessTests(unittest.TestCase):
         self.assertTrue(self.req("/rooms/" + rule["code"], token=self.black)["game"]["claimable"])
         ended = self.act(rule, self.black, "claim")
         self.assertEqual(ended["game"]["reason"], "draw_claim")
+        self.assertEqual(ended["game"]["reason_label"], "五十回合规则（申诉和棋）")
 
     def test_custom_room_invalid_position_and_independent_color(self):
         options = {"name": "测试", "color": "w"}
@@ -261,6 +302,8 @@ class ChessTests(unittest.TestCase):
         threefold = self.moves(threefold, *(["g1f3", "g8f6", "f3g1", "f6g8"] * 2))
         claimed = self.act(threefold, self.white, "claim")
         self.assertEqual(claimed["game"]["reason"], "draw_claim")
+        self.assertEqual(claimed["game"]["reason_label"], "三次重复局面（申诉和棋）")
+        self.assertEqual(self.req("/history")[0]["reason"], claimed["game"]["reason_label"])
         state = self.join(self.open())
         ended = self.act(state, self.black, "resign")
         self.assertEqual(ended["game"]["result"], "1-0")

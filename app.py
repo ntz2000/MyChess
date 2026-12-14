@@ -204,6 +204,12 @@ def finish(game, result, reason):
                 review=len(game["moves"]))
 
 
+def reason_label(game):
+    if game["reason"] == "draw_claim" and game.get("claim_rule"):
+        return game["claim_rule"] + "（申诉和棋）"
+    return REASONS.get(game["reason"])
+
+
 def live_clock(room, board, now):
     game = room["game"]
     clock = game["clock"].copy()
@@ -254,7 +260,7 @@ def snapshot(room, board, token):
         "messages": room["messages"], "game": {
             **{k: game[k] for k in ("id", "fen", "moves", "started", "finished", "result", "reason",
                                     "proposal", "review", "revision")},
-            "handicap": game.get("handicap", []), "reason_label": REASONS.get(game["reason"]), "turn": side(board),
+            "handicap": game.get("handicap", []), "reason_label": reason_label(game), "turn": side(board),
             "clock": live_clock(room, board, now), "active": active, "study": game.get("study"),
             "claimable": active and role == side(board) and board.can_claim_draw(),
         }
@@ -457,15 +463,17 @@ def apply_action(room, board, role, body, now):
         finish(game, result_for(other(role)), "resign")
     elif action == "claim" and active and side(board) == role and board.can_claim_draw():
         game["clock"] = live_clock(room, board, now)
+        game["claim_rule"] = "五十回合规则" if board.can_claim_fifty_moves() else "三次重复局面"
         finish(game, "1/2-1/2", "draw_claim")
     elif action == "propose" and body.kind in PROPOSALS:
-        allowed = (active and body.kind in {"draw", "swap", "study"} or active and body.kind == "undo" and game["moves"]
+        allowed = (active and body.kind in {"draw", "swap", "study"}
+                   or (active or game["finished"]) and body.kind == "undo" and game["moves"] and game["clock_history"]
                    or game["finished"] and body.kind == "rematch")
         if not allowed or game["proposal"]:
             raise HTTPException(409, "当前无法发起该请求。")
         game["proposal"] = {"kind": body.kind, "by": role}
-    elif (action == "withdraw" and active and game["proposal"] and
-          game["proposal"]["by"] == role and game["proposal"]["kind"] in {"swap", "study"}):
+    elif (action == "withdraw" and game["proposal"] and
+          game["proposal"]["by"] == role and game["proposal"]["kind"] in {"swap", "study", "undo"}):
         game["proposal"] = None
     elif action == "answer" and game["proposal"] and game["proposal"]["by"] != role:
         kind = game["proposal"]["kind"]
@@ -476,7 +484,8 @@ def apply_action(room, board, role, body, now):
         elif body.accepted and kind == "undo":
             game["moves"].pop()
             game["clock"] = game["clock_history"].pop()
-            game["started"] = now
+            game.pop("claim_rule", None)
+            game.update(started=now, finished=None, result="*", reason=None, review=0)
             board.pop()
         elif body.accepted and kind == "study":
             game["clock"] = live_clock(room, board, now)
@@ -519,7 +528,11 @@ async def room_action(code: str, body: Action, request: Incoming):
                 "at": now, "body": message,
             }]
         elif not expired:
+            finished_id = room["game"]["id"] if room["game"]["finished"] else None
             board = apply_action(room, board, role, body, now)
+            # Reopening the same game invalidates its archived result. A rematch has a new id.
+            if room["game"]["id"] == finished_id and not room["game"]["finished"]:
+                conn.execute("DELETE FROM games WHERE id = ? AND code = ?", (finished_id, room["code"]))
         save_room(conn, room)
         state = snapshot(room, board, token)
     publish(code)
@@ -606,7 +619,7 @@ async def history(request: Incoming):
         ).fetchall()
     games = [(unpack(row["data"]), "w" if row["white"] == token else "b") for row in rows]
     return [{"id": g["id"], "code": g["code"], "finished": g["finished"], "names": g["names"],
-             "result": g["result"], "reason": REASONS.get(g["reason"]), "side": side,
+             "result": g["result"], "reason": reason_label(g), "side": side,
              "fen": g["fen"], "moves": g["moves"], "handicap": g.get("handicap", []), "pgn": pgn_for(g)} for g, side in games]
 
 

@@ -249,6 +249,11 @@ button:enabled:not(.square):active{transform:translateY(1px)}
 .board-dialog p{color:var(--muted)}
 .board-dialog-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
 .board-dialog-choices button{min-height:44px}
+#result-dialog{text-align:center}
+#result-kings{display:flex;justify-content:center;gap:4px;margin:6px 0}
+.result-king{width:48px;height:48px;background:#ebd9b6;border-radius:10px;padding:3px}
+#result-reason{line-height:1.6;margin:0}
+#result-undo[hidden]+button{grid-column:1/-1}
 @media(max-width:790px){
   .board-action{flex:1;min-width:0;min-height:46px;font-size:1rem}
   .board-action.secondary{flex:0 0 auto}

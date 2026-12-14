@@ -8,8 +8,8 @@
   <title>静棋 · 国际象棋</title>
   <link rel="icon" href="/static/icon-192.png">
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/style.css?v=1.1.8">
-  <script type="module" src="/static/app.js?v=1.1.9"></script>
+  <link rel="stylesheet" href="/static/style.css?v=1.1.10">
+  <script type="module" src="/static/app.js?v=1.1.10"></script>
 </head>
 <body>
   <header class="topbar">
@@ -319,6 +319,17 @@
       <p id="motion-note" class="training-note" hidden>系统已开启减少动态效果，棋子当前直接落位。</p>
       <label><input id="sound-setting" type="checkbox"> 走棋音效</label>
       <button class="primary">完成</button>
+    </form>
+  </dialog>
+  <dialog id="result-dialog" class="share-dialog board-dialog" aria-labelledby="result-title" aria-describedby="result-reason">
+    <form method="dialog">
+      <div id="result-kings" aria-hidden="true"></div>
+      <h2 id="result-title"></h2>
+      <p id="result-reason"></p>
+      <div class="board-dialog-choices">
+        <button id="result-undo" class="secondary" value="undo">悔棋</button>
+        <button id="result-close" class="primary" value="close" autofocus>关闭</button>
+      </div>
     </form>
   </dialog>
   <dialog id="board-dialog" class="share-dialog board-dialog" aria-labelledby="board-dialog-title" aria-describedby="board-dialog-message">

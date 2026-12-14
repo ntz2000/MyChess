@@ -1,7 +1,7 @@
 import { randomHex } from "./random-id.js";
 import { Chess } from "./vendor/chess.js";
-import { Engine } from "./engine.js?v=1.1.9";
-import { Training, legacyPuzzles } from "./training.js?v=1.1.9";
+import { Engine } from "./engine.js?v=1.1.10";
+import { Training, legacyPuzzles } from "./training.js?v=1.1.10";
 import { Editor, validFen } from "./editor.js";
 import { BoardMotion, motionDuration, reducedMotion } from "./board-motion.js";
 
@@ -71,6 +71,7 @@ let boardPrompt = null;
 let seenBoardOffer = null;
 let boardOfferSubmitting = null;
 const boardDialog = $("#board-dialog");
+const resultDialog = $("#result-dialog");
 let follow = false;
 let localGame = null;
 let archiveGame = null;
@@ -158,6 +159,7 @@ function stopShared() {
 }
 
 function resetView(side = "w") {
+  if (resultDialog.open) resultDialog.close();
   orientation = side;
   pendingMove = null;
   boardMotion.frame = null;
@@ -228,6 +230,7 @@ function setState(incoming) {
   const changed = freshGame || previous?.game.moves.join() !== state.game.moves.join();
   const reviewMoved = follow && state.game.finished && replay !== state.game.review;
   if (freshGame || freshRole) resetView(state.role || "w");
+  else if (previous.game.finished && !state.game.finished) resetView(orientation);
   const studyTransition = studying() !== Boolean(previous?.game.study);
   if (studyTransition || studying() && previous?.game.revision !== state.game.revision) {
     refreshStudy(studyTransition || freshGame);
@@ -244,6 +247,7 @@ function setState(incoming) {
     if (!freshGame && state.game.moves.length > previous.game.moves.length) playSound(record.at(-1));
   }
   render();
+  if (!freshGame && !previous.game.finished && state.game.finished) showResult(state.game);
 }
 
 function connect(id) {
@@ -586,7 +590,7 @@ function renderRoom() {
     html($("#proposal"), role && proposal.by !== role ?
       "对方请求" + label + button("accept", "同意") + button("decline", "拒绝")
       : esc((role ? "已请求" : colors[proposal.by] + "请求") + label) +
-        (role === proposal.by && ["swap", "study"].includes(proposal.kind) ? button("withdraw", "撤回") : ""));
+        (role === proposal.by && ["swap", "study", "undo"].includes(proposal.kind) ? button("withdraw", "撤回") : ""));
   }
   visible($('[data-tab="chat"]'), isRoom);
   if (!isRoom && tab === "chat") tab = "moves";
@@ -601,8 +605,19 @@ function resultTitle(result) {
   return result === "1-0" ? "白方获胜" : result === "0-1" ? "黑方获胜" : result === "1/2-1/2" ? "和棋" : "棋局结束";
 }
 
+function showResult(game) {
+  if (game.result === "*" || resultDialog.open) return;
+  if ($("#promotion").open) $("#promotion").close();
+  const sides = game.result === "1/2-1/2" ? ["w", "b"] : [game.result === "1-0" ? "w" : "b"];
+  html($("#result-kings"), sides.map(side => pieceImage(side, "k", "result-king")).join(""));
+  $("#result-title").textContent = resultTitle(game.result);
+  $("#result-reason").textContent = drawExplanation(game) || game.reason_label || game.reason;
+  $("#result-undo").textContent = state ? "请求悔棋" : "悔棋";
+  resultDialog.showModal();
+}
+
 function drawExplanation(game) {
-  if (game?.result !== "1/2-1/2" || replay !== null) return "";
+  if (game?.result !== "1/2-1/2") return "";
   const reason = game.reason_label || game.reason;
   if (reason === "逼和") {
     return "逼和 · " + colors[turnBoard.turn()] + "没有被将军，但已无合法走法，本局和棋。";
@@ -762,6 +777,7 @@ function endLocal(result, reason) {
   }
   persistLocal();
   render();
+  showResult(localGame);
 }
 
 function commitLocal(uci) {
@@ -877,7 +893,7 @@ async function queueEngine() {
 }
 
 function undoCount(game) {
-  if (!game?.moves.length || game.finished && !game.side) return 0;
+  if (!game?.moves.length) return 0;
   const count = game.side && record.at(-1)?.color !== game.side ? 2 : 1;
   return game.side && record.at(-count)?.color !== game.side ? 0 : count;
 }
@@ -886,19 +902,19 @@ function canReplayLocal() {
   return Boolean(mode === "playing" && localGame?.finished && localGame.mode !== "analysis");
 }
 
-function boardOffer() {
+function boardOffer(offer = state?.game.proposal?.kind || "undo") {
   if (studying()) return null;
-  if (localGame) return undoCount(localGame) ? { kind: "local", offer: "undo", gameId: localGame.id } : null;
+  if (localGame) return offer === "undo" && undoCount(localGame) ? { kind: "local", offer, gameId: localGame.id } : null;
   const game = state?.game;
   if (!state?.role || pendingMove || boardOfferSubmitting === session) return null;
-  if (game.proposal?.kind === "study" && game.proposal.by !== state.role) {
-    return { kind: "receive", offer: "study", gameId: game.id, revision: game.revision };
-  }
-  const offer = game.finished ? "rematch" : "undo";
-  if (offer === "undo" && (!game.active || !record.length)) return null;
   const context = { offer, gameId: game.id, revision: game.revision };
-  if (!game.proposal) return { ...context, kind: "send" };
-  if (game.proposal.kind === offer && game.proposal.by !== state.role) return { ...context, kind: "receive" };
+  if (game.proposal) {
+    if (game.proposal.kind !== offer || game.proposal.by === state.role || !["undo", "rematch", "study"].includes(offer)) return null;
+    return { ...context, kind: "receive" };
+  }
+  if (offer === "undo" && record.length && (game.active || game.finished) || offer === "rematch" && game.finished) {
+    return { ...context, kind: "send" };
+  }
   return null;
 }
 
@@ -962,7 +978,7 @@ function renderHints() {
 
 function renderBoardActions() {
   renderHints();
-  const draw = drawExplanation(getGame());
+  const draw = replay === null ? drawExplanation(getGame()) : "";
   visible($("#draw-note"), Boolean(draw));
   $("#draw-note").textContent = draw;
   const action = boardOffer();
@@ -970,7 +986,8 @@ function renderBoardActions() {
   const rematch = $("#board-rematch");
   const replayLocal = canReplayLocal();
   const showRematch = replayLocal || Boolean(state?.role && state.game.finished);
-  const showUndo = localGame ? !replayLocal || Boolean(undoCount(localGame)) : Boolean(state?.role && state.game.active);
+  const showUndo = localGame ? !localGame.finished || Boolean(undoCount(localGame)) :
+    Boolean(state?.role && (state.game.active || state.game.finished && record.length));
   const proposal = state?.game.proposal;
   const awaiting = proposal?.by === state?.role && Boolean(proposal);
 
@@ -991,7 +1008,9 @@ function renderBoardActions() {
   undo.classList.toggle("secondary", showRematch);
   undo.classList.toggle("primary", !showRematch);
   undo.disabled = action?.offer !== "undo";
-  rematch.disabled = !replayLocal && action?.offer !== "rematch";
+  rematch.disabled = !replayLocal && !boardOffer("rematch");
+  visible($("#result-undo"), showUndo);
+  $("#result-undo").disabled = undo.disabled;
   $("#board-undo-label").textContent = action?.offer === "undo" && action.kind === "receive" ? "处理悔棋请求" :
     awaiting && proposal.kind === "undo" ? "等待对方确认悔棋" : "悔棋";
   $("#board-rematch-label").textContent = action?.offer === "rematch" && action.kind === "receive" ? "处理再战邀请" :
@@ -999,7 +1018,10 @@ function renderBoardActions() {
 
   if (action?.kind !== "receive" && boardOfferSubmitting !== session) seenBoardOffer = null;
   if (boardDialog.open && !sameBoardOffer(boardPrompt, action)) boardDialog.close("cancel");
-  if (action?.kind === "receive" && !sameBoardOffer(seenBoardOffer, action)) showBoardDialog(action);
+  if (action?.kind === "receive" && !sameBoardOffer(seenBoardOffer, action)) {
+    if (resultDialog.open) resultDialog.close();
+    showBoardDialog(action);
+  }
 }
 
 function undoLocal() {
@@ -1716,13 +1738,18 @@ async function submitBoardOffer(action, choice) {
   }
 }
 
-$("#board-undo").onclick = () => showBoardDialog(boardOffer());
+$("#result-undo").onclick = event => {
+  event.preventDefault();
+  resultDialog.close();
+  showBoardDialog(boardOffer("undo"));
+};
+$("#board-undo").onclick = () => showBoardDialog(boardOffer("undo"));
 $("#board-rematch").onclick = () => {
   if (canReplayLocal()) {
     newLocal(localGame.settings);
     return;
   }
-  const action = boardOffer();
+  const action = boardOffer("rematch");
   if (action?.offer !== "rematch") return;
   if (action.kind === "send") submitBoardOffer(action, "confirm");
   else showBoardDialog(action);

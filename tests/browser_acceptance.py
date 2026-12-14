@@ -49,6 +49,16 @@ def click_move(page, uci):
         page.locator(f"#promotion button[value={uci[4]}]").click()
 
 
+def close_result(page, title=None, reason=None):
+    expect(page.locator("#result-dialog")).to_be_visible()
+    if title:
+        expect(page.locator("#result-title")).to_have_text(title)
+    if reason:
+        expect(page.locator("#result-reason")).to_contain_text(reason)
+    page.locator("#result-close").click()
+    expect(page.locator("#result-dialog")).to_be_hidden()
+
+
 def confirm_undo(page):
     page.locator("#board-undo").click()
     expect(page.locator("#board-dialog")).to_be_visible()
@@ -272,6 +282,25 @@ def online(browser, url, errors):
     w.locator('[data-action=draw]').click()
     b.locator('[data-action=accept]').click()
     expect(watch.locator("#room-title")).to_have_text("和棋")
+    expect(watch.locator("#result-undo")).to_be_hidden()
+    close_result(watch, "和棋", "协议和棋")
+    close_result(w, "和棋", "协议和棋")
+    expect(b.locator("#result-dialog")).to_be_visible()
+    expect(w.locator("#board-rematch")).to_be_enabled()
+    confirm_undo(w)
+    expect(b.locator("#result-dialog")).to_be_hidden()
+    expect(b.locator("#board-dialog-title")).to_contain_text("请求悔棋")
+    b.locator("#board-dialog-confirm").click()
+    for page in (w, b, watch):
+        expect(page.locator("#room-title")).to_have_text("对局进行中")
+        observe_piece(page, "d7", "bp")
+        expect(page.locator("#board-rematch")).to_be_hidden()
+    click_move(b, "d7d5")
+    observe_piece(w, "d5", "bp")
+    w.locator('[data-action=draw]').click()
+    b.locator('[data-action=accept]').click()
+    for page in (w, b, watch):
+        close_result(page, "和棋", "协议和棋")
     w.locator('[data-tab=moves]').click()
     w.locator('[data-replay=previous]').click()
     observe_piece(w, "d7", "bp")
@@ -301,6 +330,9 @@ def online(browser, url, errors):
     w.once("dialog", lambda dialog: dialog.accept())
     w.locator('[data-action=resign]').click()
     expect(b.locator("#room-title")).to_have_text("白方获胜")
+    for page in (w, b, watch):
+        close_result(page, "白方获胜", "认输")
+        expect(page.locator("#board-undo")).to_be_hidden()
 
     w.locator(".nav [data-page=online]").click()
     # The shared study reload restores the new-room form's random color default.
@@ -408,6 +440,9 @@ def special_moves(page):
     expect(page.locator('[data-piece-square=a8]')).to_have_attribute("src", "/static/pieces/wn.svg")
     expect(page.locator("#room-title")).to_have_text("和棋")
     expect(page.locator("#draw-note")).to_contain_text("子力不足")
+    close_result(page, "和棋", "子力不足")
+    confirm_undo(page)
+    observe_piece(page, "a7", "wp")
     page.emulate_media(reduced_motion="reduce")
     local(page)
     click_move(page, "e2e4")
@@ -488,6 +523,7 @@ def computer_undo(page):
     expect(hint).to_be_hidden()
     expect(note).to_be_hidden()
     finished_id = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.local')).id")
+    close_result(page, "白方获胜", "将杀")
     history_has_game = """id => JSON.parse(localStorage.getItem('quiet-chess.localHistory')).some(game => game.id === id)"""
     assert page.evaluate(history_has_game, finished_id)
     confirm_undo(page)
@@ -496,6 +532,7 @@ def computer_undo(page):
     assert not page.evaluate(history_has_game, finished_id)
     click_move(page, mate)
     expect(page.locator("#room-title")).to_have_text("白方获胜")
+    close_result(page, "白方获胜", "将杀")
     page.locator("#board-rematch").click()
     expect(page.locator("#room-title")).to_have_text("挑战电脑")
     expect(page.locator("#board-rematch")).to_be_hidden()
@@ -620,6 +657,7 @@ def computer_defense(browser, url, errors):
         click_move(page, draw)
         expect(page.locator("#draw-note")).to_contain_text("黑方没有被将军，但已无合法走法")
         expect(page.locator("#drill-result")).to_contain_text("逼和")
+        close_result(page, "和棋", "黑方没有被将军，但已无合法走法")
         expect(page.locator("#board-retry")).to_be_hidden()
         layout(page)
         confirm_undo(page)
@@ -667,6 +705,7 @@ def complete_endgame(page, item, depth):
                 .state.moves.length === n""", arg=length + 2, timeout=20000)
             proof = proof[drill_moves(page)[-1]]
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    close_result(page)
 
 
 def training(page):
@@ -696,6 +735,7 @@ def training(page):
         expect(page.locator("#drill-hint")).to_be_hidden()
         expect(page.locator(".board-guide path")).to_have_count(0)
         expect(page.locator('#drill-result')).to_contain_text("主动结束")
+        expect(page.locator("#result-dialog")).to_be_hidden()
 
     page.locator(".nav [data-page=training]").click()
     page.locator("#training-color").select_option("w")
@@ -743,16 +783,19 @@ def training(page):
     mate = next(iter(tactic["solutions"][first][drill_moves(page)[-1]]))
     click_move(page, mate)
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    close_result(page)
     read_attempts = """id => JSON.parse(localStorage.getItem('quiet-chess.training-progress'))[id]?.attempts || 0"""
     attempts = page.evaluate(read_attempts, tactic["id"])
     page.reload()
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    expect(page.locator("#result-dialog")).to_be_hidden()
     confirm_undo(page)
     expect(page.locator("#drill-result")).to_be_hidden()
     expect(page.locator("#drill-count")).to_contain_text("已用 1 步")
     assert page.evaluate(read_attempts, tactic["id"]) == attempts - 1
     click_move(page, mate)
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    close_result(page)
     assert page.evaluate(read_attempts, tactic["id"]) == attempts
     print(f"Training undo before and after reply, reopening solved drill after refresh; reply after {delay} ms")
 
@@ -781,6 +824,7 @@ def training(page):
                     page.locator('#drill-restart').click()
                 click_move(page, answer)
                 expect(page.locator('#drill-result')).to_contain_text("练习完成")
+                close_result(page)
             screenshot(page, "08-training-result-laptop.png")
         else:
             primary = next(move for move, branch in answers.items() if len(branch) > 1)
@@ -803,6 +847,7 @@ def training(page):
                             .state.moves.length === n""", arg=length + 2)
                         subtree = subtree[drill_moves(page)[-1]]
                 expect(page.locator('#drill-result')).to_contain_text("练习完成")
+                close_result(page)
             if depth == 2:
                 assert len(set(defenses)) == 2, defenses
 
@@ -892,6 +937,15 @@ def iphone_webkit(browser, url, errors):
     for move in ("f2f3", "e7e5", "g2g4", "d8h4"):
         click_move(page, move)
     expect(page.locator("#room-title")).to_have_text("黑方获胜")
+    expect(page.locator("#result-title")).to_have_text("黑方获胜")
+    expect(page.locator("#result-undo")).to_be_in_viewport()
+    page.screenshot(path=SCREENSHOTS / "iphone-17-pro-max-result.png", scale="css", animations="disabled")
+    page.locator("#result-undo").tap()
+    page.locator("#board-dialog-confirm").tap()
+    observe_piece(page, "d8", "bq")
+    click_move(page, "d8h4")
+    close_result(page, "黑方获胜", "将杀")
+    expect(page.locator("#board-undo")).to_be_enabled()
     page.set_viewport_size({"width": 440, "height": 800})
     page.evaluate("scrollTo(0, 0)")
     expect(page.locator("#board-rematch")).to_be_in_viewport()
@@ -906,7 +960,9 @@ def iphone_webkit(browser, url, errors):
     guest.goto(page.url)
     guest.locator("#take-seat button").click()
     expect(page.locator("#room-title")).to_have_text("对局进行中")
+    expect(guest.locator("#room-description")).to_contain_text("你执黑方")
     click_move(page, "d2d4")
+    observe_piece(page, "d4", "wp")
     observe_piece(guest, "d4", "wp")
     page.locator("#study-start").tap()
     guest.locator("#board-dialog-confirm").tap()
@@ -924,6 +980,8 @@ def iphone_webkit(browser, url, errors):
     guest.once("dialog", lambda prompt: prompt.accept())
     guest.locator("[data-action=resign]").click()
     expect(page.locator("#room-title")).to_have_text("白方获胜")
+    close_result(page, "白方获胜", "认输")
+    close_result(guest, "白方获胜", "认输")
     page.evaluate("scrollTo(0, 0)")
     expect(page.locator("#board-rematch")).to_be_in_viewport()
     page.locator("#board-rematch").tap()
@@ -987,7 +1045,7 @@ def plain_http_training(browser, address, errors):
     # Use a non-loopback hostname so HTTP does not inherit localhost's secure-context exception.
     page.goto(f"http://{HTTP_TEST_HOST}:{urlsplit(address).port}/")
     assert page.evaluate("[isSecureContext, typeof crypto.randomUUID]") == [False, "undefined"]
-    assert modules == {path: ("v=1.1.9", "no-cache")
+    assert modules == {path: ("v=1.1.10", "no-cache")
                        for path in ("/static/app.js", "/static/training.js", "/static/engine.js")}
 
     for category in ("KQK", "KRK", "KRRK", "KQRK", "KBNK", "pawn", "mate1", "mate2", "mate3"):
@@ -1015,8 +1073,10 @@ def plain_http_training(browser, address, errors):
     click_move(page, "e3d4")
     observe_piece(page, "d4", "wb")
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    close_result(page, "白方获胜", "将杀")
     page.reload()
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    expect(page.locator("#result-dialog")).to_be_hidden()
     confirm_undo(page)
     expect(page.locator("#drill-result")).to_be_hidden()
     expect(page.locator("#drill-feedback")).to_have_text("已悔棋，轮到你走。")
@@ -1024,6 +1084,7 @@ def plain_http_training(browser, address, errors):
     click_move(page, "e3d4")
     observe_piece(page, "d4", "wb")
     expect(page.locator("#drill-result")).to_contain_text("练习完成")
+    close_result(page, "白方获胜", "将杀")
     book = page.evaluate("JSON.parse(localStorage.getItem('quiet-chess.training-progress'))")
     assert book[bishops["id"]]["attempts"] == book[bishops["id"]]["completed"] == 1
 
@@ -1049,10 +1110,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.8')")
+    page.evaluate("caches.open('quiet-chess-v1.1.9')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.9"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.1.10"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
