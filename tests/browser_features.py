@@ -1,12 +1,39 @@
 """Focused V1.2 checks. No production rooms or accounts are used."""
 import argparse
 import os
+from urllib.parse import urljoin
 
 import chess
 from playwright.sync_api import expect, sync_playwright
 
-from browser_acceptance import (SCREENSHOTS, choose_drill, click_move, close_result, confirm_undo,
+from browser_acceptance import (ROOT, SCREENSHOTS, choose_drill, click_move, close_result, confirm_undo,
                                 data, drill_moves, layout, local, observe_piece, server)
+
+
+def slow_start(page):
+    # Exercise the old 18 s cutoff while using the actual Stockfish worker.
+    page.evaluate("""() => {
+      const send = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function(message, ...args) {
+        if (message === "uci") return setTimeout(() => send.call(this, message, ...args), 19000);
+        return send.call(this, message, ...args);
+      };
+    }""")
+    local(page, fen="7k/8/5KQ1/8/8/8/8/8 w - - 0 1")
+    click_move(page, "g6f7")
+    close_result(page, "和棋", "逼和")
+    page.locator("[data-tab=review]").click()
+    expect(page.locator("#engine-load")).to_be_visible(timeout=5000)
+    expect(page.locator("#review-report")).to_contain_text("漏杀 1", timeout=30000)
+    expect(page.locator("#engine-load")).to_be_hidden()
+    local(page, "engine")
+    expect(page.locator("#engine-load")).to_be_visible(timeout=5000)
+    page.locator("#home").click()
+    expect(page.locator("#engine-load")).to_be_hidden()
+    wasm = next((ROOT / "static" / "stockfish").glob("*.wasm"))
+    response = page.request.head(urljoin(page.url, "/static/stockfish/" + wasm.name))
+    assert response.ok and "immutable" in response.headers["cache-control"]
+    print("19-second startup, cancellation and versioned WASM caching OK")
 
 
 def exercises(page):
@@ -72,7 +99,7 @@ def position_review(page):
     close_result(page, "和棋", "逼和")
     # Open the tab without triggering a manual review.
     loc("[data-tab=review]").click()
-    expect(loc("#review-report")).to_contain_text("漏杀 1", timeout=20000)
+    expect(loc("#review-report")).to_contain_text("漏杀 1", timeout=125000)
     expect(loc("#review-report")).to_contain_text("Qg7#")
     loc("[data-before='0']").click()
     observe_piece(page, "g6", "wq")
@@ -104,7 +131,7 @@ def position_review(page):
     loc("#position-side").select_option("b")
     loc("#position-level").select_option("20")
     loc("#position-play").click()
-    expect(loc("#result-title")).to_have_text("白方获胜", timeout=20000)
+    expect(loc("#result-title")).to_have_text("白方获胜", timeout=125000)
     close_result(page, "白方获胜", "将杀")
     loc(".nav [data-page=history]").click()
     page.once("dialog", lambda dlg: dlg.accept())
@@ -161,7 +188,10 @@ if __name__ == "__main__":
     with server(args.url) as address, sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.browser_executable)
         errors = []
-        for check in (exercises, position_review, sound_and_focus):
+        checks = [exercises, position_review, sound_and_focus]
+        if not args.url:
+            checks.insert(0, slow_start)
+        for check in checks:
             page = browser.new_page(service_workers="block")
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.set_default_timeout(7000)

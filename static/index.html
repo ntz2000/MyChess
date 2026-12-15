@@ -8,8 +8,8 @@
   <title>静棋 · 国际象棋</title>
   <link rel="icon" href="/static/icon-192.png">
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/style.css?v=1.2.0">
-  <script type="module" src="/static/app.js?v=1.2.0"></script>
+  <link rel="stylesheet" href="/static/style.css?v=1.2.1">
+  <script type="module" src="/static/app.js?v=1.2.1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -51,6 +51,7 @@
         <button id="board-retry" class="secondary board-action" type="button" hidden>重试电脑</button>
       </div>
       <p id="draw-note" class="hint-note" role="status" hidden></p>
+      <p id="engine-load" class="hint-note" role="status" hidden>正在加载 Stockfish，首次需下载约 7 MB，请稍候…</p>
       <p id="board-hint-text" class="hint-note" role="status" hidden></p>
       <p id="drill-explain" class="hint-note" role="status" hidden></p>
       <div id="study-actions" class="board-actions" hidden>

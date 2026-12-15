@@ -712,6 +712,9 @@ class FrontendFiles(StaticFiles):
         response = await super().get_response(path, scope)
         if path.endswith((".js", ".css")):
             response.headers["Cache-Control"] = "no-cache"
+        elif (response.status_code in (200, 206, 304) and path.endswith(".wasm")
+              and re.fullmatch(r"stockfish/stockfish-[\w.-]+-[a-f0-9]{7,}\.wasm", Path(path).as_posix())):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
 

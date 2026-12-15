@@ -1,10 +1,10 @@
 import { randomHex } from "./random-id.js";
 import { Chess } from "./vendor/chess.js";
-import { Engine } from "./engine.js?v=1.2.0";
-import { Training, legacyPuzzles, playUci } from "./training.js?v=1.2.0";
-import { MarkTools, exitFocus, sound, unlockAudio } from "./board-extras.js?v=1.2.0";
+import { Engine } from "./engine.js?v=1.2.1";
+import { Training, legacyPuzzles, playUci } from "./training.js?v=1.2.1";
+import { MarkTools, exitFocus, sound, unlockAudio } from "./board-extras.js?v=1.2.1";
 import { Editor, validFen } from "./editor.js";
-import { BoardMotion, motionDuration, reducedMotion } from "./board-motion.js?v=1.2.0";
+import { BoardMotion, motionDuration, reducedMotion } from "./board-motion.js?v=1.2.1";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -88,8 +88,14 @@ let reviewing = false;
 let autoReview = get("auto-review", true);
 let noticeTimer;
 let soundEnabled = get("sound", false);
-const playingEngine = new Engine();
-const reviewEngine = new Engine();
+const loadingEngines = new Set();
+function engineLoading(engine, loading) {
+  if (loading) loadingEngines.add(engine);
+  else loadingEngines.delete(engine);
+  $("#engine-load").hidden = !loadingEngines.size;
+}
+const playingEngine = new Engine(engineLoading);
+const reviewEngine = new Engine(engineLoading);
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g,
   character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);

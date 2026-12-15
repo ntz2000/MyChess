@@ -7,6 +7,10 @@ export class Engine {
   draining = null;
   generation = 0;
 
+  constructor(onLoad = () => {}) {
+    this.onLoad = onLoad;
+  }
+
   async open() {
     if (this.ready) return this.ready;
     this.ready = new Promise((resolve, reject) => {
@@ -16,10 +20,19 @@ export class Engine {
         reject(error);
         return;
       }
-      const timeout = setTimeout(() => this.fail(new Error("Stockfish 启动超时。")), 18000);
+      // Downloading the 7 MB WASM over a slow connection can take longer
+      // than searching a position. Only the startup deadline includes it.
+      const timeout = setTimeout(() => this.fail(new Error("Stockfish 加载超时，请检查网络后重试。")), 120000);
+      const slow = setTimeout(() => this.onLoad(this, true), 1600);
+      const finish = () => {
+        clearTimeout(timeout);
+        clearTimeout(slow);
+        this.startup = null;
+        this.onLoad(this, false);
+      };
       this.startup = {
-        resolve: () => { clearTimeout(timeout); this.startup = null; resolve(); },
-        reject: error => { clearTimeout(timeout); this.startup = null; reject(error); },
+        resolve: () => { finish(); resolve(); },
+        reject: error => { finish(); reject(error); },
       };
       this.worker.onmessage = event => this.onLine(String(event.data).trim());
       this.worker.onerror = () => this.fail(new Error("无法加载 Stockfish，请检查引擎是否已安装。"));

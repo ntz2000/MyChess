@@ -1067,7 +1067,7 @@ def plain_http_training(browser, address, errors):
     # Use a non-loopback hostname so HTTP does not inherit localhost's secure-context exception.
     page.goto(f"http://{HTTP_TEST_HOST}:{urlsplit(address).port}/")
     assert page.evaluate("[isSecureContext, typeof crypto.randomUUID]") == [False, "undefined"]
-    assert modules == {path: ("v=1.2.0", "no-cache")
+    assert modules == {path: ("v=1.2.1", "no-cache")
                        for path in ("/static/app.js", "/static/training.js", "/static/engine.js")}
 
     for category in ("KQK", "KRK", "KRRK", "KQRK", "KBNK", "pawn", "mate1", "mate2", "mate3"):
@@ -1132,10 +1132,10 @@ def offline(browser, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/static/manifest.webmanifest")
-    page.evaluate("caches.open('quiet-chess-v1.1.10')")
+    page.evaluate("caches.open('quiet-chess-v1.2.0')")
     page.goto(url)
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)", timeout=45000)
-    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.2.0"]
+    assert page.evaluate("caches.keys()") == ["quiet-chess-v1.2.1"]
     context.set_offline(True)
     page.reload()
     page.locator('[data-page=daily]').click()
